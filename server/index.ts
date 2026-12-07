@@ -1,9 +1,10 @@
-import { Hono } from 'hono';
-import type { D1Database } from '@cloudflare/workers-types';
-import authRoutes from './routes/auth';
-import billingRoutes from './routes/billing';
-import syncRoutes from './routes/sync';
-import chatRoutes from './routes/chat';
+import { Hono } from "hono";
+import type { D1Database } from "@cloudflare/workers-types";
+import authRoutes from "./routes/auth";
+import billingRoutes from "./routes/billing";
+import syncRoutes from "./routes/sync";
+import chatRoutes from "./routes/chat";
+import runnerRoutes from "./routes/runner";
 
 export interface Env {
   DB?: D1Database;
@@ -18,19 +19,22 @@ export interface Env {
   CF_AI_GATEWAY?: string;
   TURNSTILE_SECRET_KEY?: string;
   TURNSTILE_HOSTNAMES?: string;
+  RUNNER_TUNNEL_URL?: string;
+  RUNNER_SECRET?: string;
 }
 
 const app = new Hono<{ Bindings: Env }>();
 
-app.route('/api/auth', authRoutes);
-app.route('/api/billing', billingRoutes);
-app.route('/api/sync', syncRoutes);
-app.route('/api/chat', chatRoutes);
+app.route("/api/auth", authRoutes);
+app.route("/api/billing", billingRoutes);
+app.route("/api/sync", syncRoutes);
+app.route("/api/chat", chatRoutes);
+app.route("/api/run", runnerRoutes);
 
-app.get('/api/health', (c) => {
+app.get("/api/health", (c) => {
   return c.json({
-    status: 'ok',
-    service: 'codebook',
+    status: "ok",
+    service: "codebook",
     timestamp: Date.now(),
   });
 });

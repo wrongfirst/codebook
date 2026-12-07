@@ -1,0 +1,22 @@
+# Cloudflare Tunnel Configuration Example for Remote Runner
+# Place in ~/.cloudflared/config.yml or /etc/cloudflared/config.yml
+#
+# Prerequisites:
+# 1. Install cloudflared: https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/downloads/
+# 2. Authenticate: cloudflared tunnel login
+# 3. Create tunnel: cloudflared tunnel create codebook-runner
+# 4. Route DNS: cloudflared tunnel route dns codebook-runner runner.yourdomain.com
+
+tunnel: <TUNNEL_UUID>
+credentials-file: /etc/cloudflared/<TUNNEL_UUID>.json
+
+ingress:
+  # Map external hostname to runner daemon port
+  - hostname: runner.yourdomain.com
+    service: http://localhost:8080
+    originRequest:
+      connectTimeout: 10s
+      noTLSVerify: false
+
+  # Fallback 404 rule required by cloudflared
+  - service: http_status:404

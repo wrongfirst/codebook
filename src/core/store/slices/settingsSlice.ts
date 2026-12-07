@@ -1,14 +1,19 @@
-import { StateCreator } from 'zustand/vanilla';
-import { AppState, ChatSettings, LastCompletedInfo, LastVisitedInfo, defaultChatSettings, SettingsSlice } from '../../types';
-import { scheduleAutoPush } from '../../sync/syncTriggers';
+import { StateCreator } from "zustand/vanilla";
+import {
+  AppState,
+  ChatSettings,
+  LastCompletedInfo,
+  LastVisitedInfo,
+  defaultChatSettings,
+  RunnerMode,
+  SettingsSlice,
+} from "../../types";
+import { scheduleAutoPush } from "../../sync/syncTriggers";
 
 /**
  * Pure helper function to synchronize chat settings and active endpoint fields.
  */
-function syncChatSettings(
-  current: ChatSettings,
-  newSettings: Partial<ChatSettings>
-): ChatSettings {
+function syncChatSettings(current: ChatSettings, newSettings: Partial<ChatSettings>): ChatSettings {
   const baseEndpoints = Array.isArray(newSettings.endpoints)
     ? newSettings.endpoints.map((ep) => ({ ...ep }))
     : (current.endpoints || []).map((ep) => ({ ...ep }));
@@ -20,7 +25,10 @@ function syncChatSettings(
   };
 
   // If switching selected endpoint, pull its configuration into active fields
-  if (newSettings.selectedEndpointId && newSettings.selectedEndpointId !== current.selectedEndpointId) {
+  if (
+    newSettings.selectedEndpointId &&
+    newSettings.selectedEndpointId !== current.selectedEndpointId
+  ) {
     const target = updated.endpoints.find((e) => e.id === newSettings.selectedEndpointId);
     if (target) {
       updated.baseUrl = target.baseUrl;
@@ -48,6 +56,7 @@ export const createSettingsSlice: StateCreator<AppState, [], [], SettingsSlice> 
   preferredLanguage: undefined,
   lastVisited: undefined,
   lastCompleted: undefined,
+  runnerMode: undefined,
 
   setChatSettings: (newSettings: Partial<ChatSettings>) => {
     const current = get().chatSettings;
@@ -65,5 +74,10 @@ export const createSettingsSlice: StateCreator<AppState, [], [], SettingsSlice> 
 
   setLastCompleted: (info: LastCompletedInfo) => {
     set({ lastCompleted: info });
+  },
+
+  setRunnerMode: (mode: RunnerMode) => {
+    set({ runnerMode: mode });
+    scheduleAutoPush();
   },
 });

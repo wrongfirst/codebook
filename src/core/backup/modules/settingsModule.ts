@@ -1,10 +1,16 @@
-import { AppState, ChatSettings, GistSyncSettings, defaultChatSettings, defaultGistSyncSettings } from '../../types';
-import { decryptSecret } from '../../crypto';
-import { ExportOptions, SettingsPayload } from '../types';
+import {
+  AppState,
+  ChatSettings,
+  GistSyncSettings,
+  defaultChatSettings,
+  defaultGistSyncSettings,
+} from "../../types";
+import { decryptSecret } from "../../crypto";
+import { ExportOptions, SettingsPayload } from "../types";
 
 export async function exportSettings(
   state: AppState,
-  options?: ExportOptions
+  options?: ExportOptions,
 ): Promise<SettingsPayload> {
   const includeKeys = !!options?.includeKeys;
 
@@ -16,18 +22,18 @@ export async function exportSettings(
   };
 
   if (!includeKeys) {
-    chatSettings.apiKey = '';
+    chatSettings.apiKey = "";
     chatSettings.endpoints = chatSettings.endpoints.map((ep) => ({
       ...ep,
-      apiKey: '',
+      apiKey: "",
     }));
   } else {
-    chatSettings.apiKey = await decryptSecret(chatSettings.apiKey || '');
+    chatSettings.apiKey = await decryptSecret(chatSettings.apiKey || "");
     chatSettings.endpoints = await Promise.all(
       chatSettings.endpoints.map(async (ep) => ({
         ...ep,
-        apiKey: await decryptSecret(ep.apiKey || ''),
-      }))
+        apiKey: await decryptSecret(ep.apiKey || ""),
+      })),
     );
   }
 
@@ -35,7 +41,7 @@ export async function exportSettings(
   const rawSync = state.gistSyncSettings || defaultGistSyncSettings;
   let gistSyncSettings: GistSyncSettings = {
     ...rawSync,
-    token: '',
+    token: "",
   };
 
   if (includeKeys && rawSync.token) {
@@ -46,74 +52,100 @@ export async function exportSettings(
     vimMode: !!state.vimMode,
     chatSettings,
     gistSyncSettings,
+    runnerMode: state.runnerMode,
   };
 }
 
 export function sanitizeSettings(raw: unknown, current: AppState): Partial<AppState> {
-  if (!raw || typeof raw !== 'object') {
+  if (!raw || typeof raw !== "object") {
     return {};
   }
   const payload = raw as any;
 
   const hasSettingsData =
-    typeof payload.vimMode === 'boolean' ||
-    (payload.editor && typeof payload.editor === 'object') ||
-    (payload.chatSettings && typeof payload.chatSettings === 'object') ||
-    (payload.gistSyncSettings && typeof payload.gistSyncSettings === 'object');
+    typeof payload.vimMode === "boolean" ||
+    payload.runnerMode === "remote" ||
+    payload.runnerMode === "wasm" ||
+    (payload.editor && typeof payload.editor === "object") ||
+    (payload.chatSettings && typeof payload.chatSettings === "object") ||
+    (payload.gistSyncSettings && typeof payload.gistSyncSettings === "object");
 
   if (!hasSettingsData) {
     return {};
   }
 
   let restoredVimMode = current.vimMode;
-  if (typeof payload.vimMode === 'boolean') {
+  if (typeof payload.vimMode === "boolean") {
     restoredVimMode = payload.vimMode;
-  } else if (payload.editor && typeof payload.editor === 'object' && typeof payload.editor.vimMode === 'boolean') {
+  } else if (
+    payload.editor &&
+    typeof payload.editor === "object" &&
+    typeof payload.editor.vimMode === "boolean"
+  ) {
     restoredVimMode = payload.editor.vimMode;
   }
 
   let restoredChatSettings = current.chatSettings || defaultChatSettings;
-  if (payload.chatSettings && typeof payload.chatSettings === 'object') {
+  if (payload.chatSettings && typeof payload.chatSettings === "object") {
     const rawCs = payload.chatSettings;
     const endpoints = Array.isArray(rawCs.endpoints)
       ? rawCs.endpoints.map((ep: any) => ({
-          id: String(ep.id || 'default-endpoint'),
+          id: String(ep.id || "default-endpoint"),
           name: ep.name ? String(ep.name) : undefined,
-          baseUrl: String(ep.baseUrl || ''),
-          apiKey: String(ep.apiKey || ''),
-          model: String(ep.model || ''),
+          baseUrl: String(ep.baseUrl || ""),
+          apiKey: String(ep.apiKey || ""),
+          model: String(ep.model || ""),
         }))
       : defaultChatSettings.endpoints;
 
     restoredChatSettings = {
-      enabled: typeof rawCs.enabled === 'boolean' ? rawCs.enabled : defaultChatSettings.enabled,
-      baseUrl: typeof rawCs.baseUrl === 'string' ? rawCs.baseUrl : defaultChatSettings.baseUrl,
-      apiKey: typeof rawCs.apiKey === 'string' ? rawCs.apiKey : defaultChatSettings.apiKey,
-      model: typeof rawCs.model === 'string' ? rawCs.model : defaultChatSettings.model,
+      enabled: typeof rawCs.enabled === "boolean" ? rawCs.enabled : defaultChatSettings.enabled,
+      baseUrl: typeof rawCs.baseUrl === "string" ? rawCs.baseUrl : defaultChatSettings.baseUrl,
+      apiKey: typeof rawCs.apiKey === "string" ? rawCs.apiKey : defaultChatSettings.apiKey,
+      model: typeof rawCs.model === "string" ? rawCs.model : defaultChatSettings.model,
       selectedEndpointId:
-        typeof rawCs.selectedEndpointId === 'string'
+        typeof rawCs.selectedEndpointId === "string"
           ? rawCs.selectedEndpointId
-          : (endpoints[0]?.id || 'default-endpoint'),
+          : endpoints[0]?.id || "default-endpoint",
       endpoints,
     };
   }
 
   let restoredGistSyncSettings = current.gistSyncSettings || defaultGistSyncSettings;
-  if (payload.gistSyncSettings && typeof payload.gistSyncSettings === 'object') {
+  if (payload.gistSyncSettings && typeof payload.gistSyncSettings === "object") {
     const rawSync = payload.gistSyncSettings;
     restoredGistSyncSettings = {
-      enabled: typeof rawSync.enabled === 'boolean' ? rawSync.enabled : restoredGistSyncSettings.enabled,
-      token: (typeof rawSync.token === 'string' && rawSync.token.trim()) ? rawSync.token.trim() : (restoredGistSyncSettings.token || ''),
-      gistId: typeof rawSync.gistId === 'string' ? rawSync.gistId.trim() : (restoredGistSyncSettings.gistId || ''),
-      autoSync: typeof rawSync.autoSync === 'boolean' ? rawSync.autoSync : (restoredGistSyncSettings.autoSync !== false),
-      lastSyncedAt: typeof rawSync.lastSyncedAt === 'number' ? rawSync.lastSyncedAt : restoredGistSyncSettings.lastSyncedAt,
+      enabled:
+        typeof rawSync.enabled === "boolean" ? rawSync.enabled : restoredGistSyncSettings.enabled,
+      token:
+        typeof rawSync.token === "string" && rawSync.token.trim()
+          ? rawSync.token.trim()
+          : restoredGistSyncSettings.token || "",
+      gistId:
+        typeof rawSync.gistId === "string"
+          ? rawSync.gistId.trim()
+          : restoredGistSyncSettings.gistId || "",
+      autoSync:
+        typeof rawSync.autoSync === "boolean"
+          ? rawSync.autoSync
+          : restoredGistSyncSettings.autoSync !== false,
+      lastSyncedAt:
+        typeof rawSync.lastSyncedAt === "number"
+          ? rawSync.lastSyncedAt
+          : restoredGistSyncSettings.lastSyncedAt,
     };
+  }
+
+  let restoredRunnerMode = current.runnerMode;
+  if (payload.runnerMode === "remote" || payload.runnerMode === "wasm") {
+    restoredRunnerMode = payload.runnerMode;
   }
 
   return {
     vimMode: restoredVimMode,
     chatSettings: restoredChatSettings,
     gistSyncSettings: restoredGistSyncSettings,
+    runnerMode: restoredRunnerMode,
   };
 }
 
@@ -123,21 +155,21 @@ export function mergeSettings(local: AppState, remote: SettingsPayload | any): P
 
   const isRemoteChatConfigured = Boolean(
     remoteChat.enabled ||
-      remoteChat.baseUrl?.trim() ||
-      remoteChat.model?.trim() ||
-      (Array.isArray(remoteChat.endpoints) &&
-        remoteChat.endpoints.some(
-          (ep: any) => ep?.baseUrl?.trim() || ep?.model?.trim() || ep?.name?.trim()
-        ))
+    remoteChat.baseUrl?.trim() ||
+    remoteChat.model?.trim() ||
+    (Array.isArray(remoteChat.endpoints) &&
+      remoteChat.endpoints.some(
+        (ep: any) => ep?.baseUrl?.trim() || ep?.model?.trim() || ep?.name?.trim(),
+      )),
   );
   const isLocalChatConfigured = Boolean(
     localChat.enabled ||
-      localChat.baseUrl?.trim() ||
-      localChat.model?.trim() ||
-      (Array.isArray(localChat.endpoints) &&
-        localChat.endpoints.some(
-          (ep) => ep?.baseUrl?.trim() || ep?.model?.trim() || ep?.name?.trim()
-        ))
+    localChat.baseUrl?.trim() ||
+    localChat.model?.trim() ||
+    (Array.isArray(localChat.endpoints) &&
+      localChat.endpoints.some(
+        (ep) => ep?.baseUrl?.trim() || ep?.model?.trim() || ep?.name?.trim(),
+      )),
   );
 
   let mergedChatSettings: ChatSettings;
@@ -149,13 +181,13 @@ export function mergeSettings(local: AppState, remote: SettingsPayload | any): P
       const matchingLocal = localChat.endpoints?.find((locEp) => locEp.id === remEp.id);
       return {
         ...remEp,
-        apiKey: remEp.apiKey || matchingLocal?.apiKey || '',
+        apiKey: remEp.apiKey || matchingLocal?.apiKey || "",
       };
     });
 
     mergedChatSettings = {
       ...remoteChat,
-      apiKey: remoteChat.apiKey || localChat.apiKey || '',
+      apiKey: remoteChat.apiKey || localChat.apiKey || "",
       endpoints: mergedEndpoints.length > 0 ? mergedEndpoints : localChat.endpoints,
     };
   }
@@ -165,18 +197,18 @@ export function mergeSettings(local: AppState, remote: SettingsPayload | any): P
 
   const mergedSyncSettings: GistSyncSettings = {
     ...remoteSync,
-    token: remoteSync.token || localSync.token || '',
-    gistId: localSync.gistId || remoteSync.gistId || '',
-    enabled: typeof remoteSync.enabled === 'boolean' ? remoteSync.enabled : localSync.enabled,
-    autoSync: typeof remoteSync.autoSync === 'boolean' ? remoteSync.autoSync : localSync.autoSync,
+    token: remoteSync.token || localSync.token || "",
+    gistId: localSync.gistId || remoteSync.gistId || "",
+    enabled: typeof remoteSync.enabled === "boolean" ? remoteSync.enabled : localSync.enabled,
+    autoSync: typeof remoteSync.autoSync === "boolean" ? remoteSync.autoSync : localSync.autoSync,
   };
 
   const remoteVimMode =
-    typeof (remote as any).vimMode === 'boolean'
+    typeof (remote as any).vimMode === "boolean"
       ? (remote as any).vimMode
-      : remote.editor && typeof remote.editor.vimMode === 'boolean'
-      ? remote.editor.vimMode
-      : local.vimMode;
+      : remote.editor && typeof remote.editor.vimMode === "boolean"
+        ? remote.editor.vimMode
+        : local.vimMode;
 
   return {
     vimMode: remoteVimMode,
@@ -184,4 +216,3 @@ export function mergeSettings(local: AppState, remote: SettingsPayload | any): P
     gistSyncSettings: mergedSyncSettings,
   };
 }
-

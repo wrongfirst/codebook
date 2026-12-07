@@ -1,0 +1,20 @@
+[Unit]
+Description=Remote Code Runner Daemon
+After=network.target
+
+[Service]
+Type=simple
+User=runner
+Group=runner
+WorkingDirectory=/opt/runner
+EnvironmentFile=/etc/runner/runner.env
+ExecStart=/opt/runner/runner -port ${PORT} -secret ${RUNNER_SECRET}
+Restart=always
+RestartSec=3
+
+# Security & limits
+LimitNOFILE=65535
+TimeoutStopSec=15
+
+[Install]
+WantedBy=multi-user.target

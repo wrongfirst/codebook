@@ -1,0 +1,112 @@
+import { Hono } from "hono";
+import type { Env } from "../index";
+import { getSessionIdFromCookie, validateSession } from "../auth/session";
+
+interface RunPayload {
+  language?: unknown;
+  userCode?: unknown;
+  testCode?: unknown;
+}
+
+const runner = new Hono<{ Bindings: Env }>();
+
+runner.post("/", async (c) => {
+  const db = c.env.DB;
+  if (!db) {
+    return c.json({ error: "Database unavailable" }, 500);
+  }
+
+  const sessionId = getSessionIdFromCookie(c);
+  if (!sessionId) {
+    return c.json({ error: "Unauthorized" }, 401);
+  }
+
+  const user = await validateSession(db, sessionId);
+  if (!user) {
+    return c.json({ error: "Unauthorized" }, 401);
+  }
+
+  if (user.tier !== "pro") {
+    return c.json({ error: "Pro subscription required for remote runner" }, 403);
+  }
+
+  let body: RunPayload;
+  try {
+    body = await c.req.json();
+  } catch {
+    return c.json({ error: "Invalid JSON payload" }, 400);
+  }
+
+  if (
+    !body ||
+    typeof body !== "object" ||
+    typeof body.language !== "string" ||
+    !body.language.trim() ||
+    typeof body.userCode !== "string"
+  ) {
+    return c.json({ error: "Missing or invalid required fields (language, userCode)" }, 400);
+  }
+
+  const tunnelUrl = c.env.RUNNER_TUNNEL_URL;
+  if (!tunnelUrl) {
+    return c.json({ error: "Bad Gateway: Runner tunnel unconfigured" }, 502);
+  }
+
+  const upstreamUrl = `${tunnelUrl.replace(/\/+$/, "")}/api/v1/execute`;
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+    "X-User-Id": String(user.id),
+  };
+
+  const clientIp = c.req.header("cf-connecting-ip") || c.req.header("x-forwarded-for");
+  if (clientIp) {
+    headers["X-Forwarded-For"] = clientIp;
+  }
+
+  if (c.env.RUNNER_SECRET) {
+    headers["X-Runner-Secret"] = c.env.RUNNER_SECRET;
+  }
+
+  try {
+    const upstreamRes = await fetch(upstreamUrl, {
+      method: "POST",
+      headers,
+      body: JSON.stringify({
+        language: body.language,
+        userCode: body.userCode,
+        testCode: typeof body.testCode === "string" ? body.testCode : "",
+      }),
+      signal: AbortSignal.timeout(30000),
+    });
+
+    if (upstreamRes.status === 429) {
+      try {
+        const data = await upstreamRes.json();
+        return c.json(data, 429);
+      } catch {
+        return c.json(
+          { error: "Rate limit exceeded. Please wait a moment before trying again." },
+          429,
+        );
+      }
+    }
+
+    if (upstreamRes.status === 504) {
+      return c.json({ error: "Gateway Timeout" }, 504);
+    }
+
+    if (!upstreamRes.ok) {
+      return c.json({ error: "Bad Gateway: Upstream error" }, 502);
+    }
+
+    const data = await upstreamRes.json();
+    return c.json(data);
+  } catch (err: any) {
+    if (err?.name === "TimeoutError" || err?.name === "AbortError") {
+      return c.json({ error: "Gateway Timeout" }, 504);
+    }
+    return c.json({ error: "Bad Gateway: Connection failed" }, 502);
+  }
+});
+
+export default runner;
