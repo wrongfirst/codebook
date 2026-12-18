@@ -112,7 +112,7 @@ async function sendVerificationEmail(
     return false;
   }
 
-  const from = env.AUTH_FROM_EMAIL?.trim() || 'wrongfirst <noreply@wrongfirst.dev>';
+  const from = env.AUTH_FROM_EMAIL?.trim() || 'wrongfirst <noreply@alerts.wrongfirst.dev>';
   const res = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: {
