@@ -9,6 +9,7 @@
     "dev": "vite",
     "serve": "node server.mjs",
     "deploy": "node scripts/deploy.ts",
+    "create:instance": "node scripts/create-instance.ts",
     "sync:instances": "node scripts/sync-instances.ts",
     "sync:tokens": "node scripts/sync-tokens.ts",
     "prune:deployments": "node scripts/prune-deployments.ts"
