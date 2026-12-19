@@ -434,7 +434,7 @@ function appendResultCard(container: HTMLElement, result: VerificationItemResult
   const isExpanded = expandedCardIds.has(cardId);
 
   const card = document.createElement('div');
-  card.className = 'transition-colors text-xs';
+  card.className = 'text-xs';
 
   card.innerHTML = `
     <div class="px-6 py-2.5 flex items-center justify-between cursor-pointer hover:bg-bg-editor/60 transition-colors" data-toggle="${cardId}">
