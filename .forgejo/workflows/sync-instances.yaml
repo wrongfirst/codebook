@@ -18,6 +18,7 @@ on:
           - 'wrongfirst/vim-better'
           - 'wrongfirst/gorp'
           - 'wrongfirst/dioscuri'
+          - 'wrongfirst/tsfu'
       source_branch:
         description: 'Upstream codebook branch to sync from'
         type: string

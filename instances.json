@@ -6,5 +6,6 @@
   "wrongfirst/fft",
   "wrongfirst/vim-better",
   "wrongfirst/gorp",
-  "wrongfirst/dioscuri"
+  "wrongfirst/dioscuri",
+  "wrongfirst/tsfu"
 ]
