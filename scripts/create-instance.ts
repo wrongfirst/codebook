@@ -484,12 +484,29 @@ async function main(): Promise<void> {
       }
     }
 
-    // 8. Commit initial setup in the new instance and optionally push
+    // 8. Commit initial setup in the new instance, link upstream history, and optionally push
     execFileSync('git', ['add', '-A'], { cwd: cfg.targetDir });
     execFileSync('git', ['commit', '-m', 'batman'], {
       cwd: cfg.targetDir,
       stdio: 'inherit',
     });
+
+    console.log(`\n[git] Linking upstream codebook history (merge -s ours)...`);
+    execFileSync('git', ['fetch', ROOT_DIR, 'HEAD'], { cwd: cfg.targetDir });
+    execFileSync(
+      'git',
+      [
+        'merge',
+        'FETCH_HEAD',
+        '--allow-unrelated-histories',
+        '-s',
+        'ours',
+        '--no-ff',
+        '-m',
+        'chore: link upstream codebook history [skip ci]',
+      ],
+      { cwd: cfg.targetDir, stdio: 'inherit' }
+    );
 
     const shouldPush = await askYesNo(rl, '\nPush main to origin now?', false);
     if (shouldPush) {
