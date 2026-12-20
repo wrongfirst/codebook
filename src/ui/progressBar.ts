@@ -1,6 +1,7 @@
 import { Chapter } from '../core/types';
 import { ICONS } from './icons';
 import { store } from '../core/store';
+import { prefetchExercise } from '../exercises/exercise-registry';
 
 let isListenerBound = false;
 
@@ -14,6 +15,16 @@ export function renderProgressBar(
 
     if (!isListenerBound) {
         isListenerBound = true;
+        container.addEventListener('pointerdown', (e) => {
+            const target = e.target as HTMLElement;
+            const gap = target.closest<HTMLElement>('.progress-shift-gap');
+            const exId = gap
+                ? gap.getAttribute('data-target-exercise-id')
+                : target.closest<HTMLElement>('.progress-step')?.getAttribute('data-exercise-id');
+            if (exId) {
+                prefetchExercise(exId, store.getState().currentLanguageId);
+            }
+        });
         container.addEventListener('click', (e) => {
             const gap = (e.target as HTMLElement).closest<HTMLElement>('.progress-shift-gap');
             if (gap) {

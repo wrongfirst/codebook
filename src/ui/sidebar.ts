@@ -2,6 +2,7 @@ import { elements } from '../core/elements';
 import { Chapter } from '../core/types';
 import { ICONS } from './icons';
 import { store } from '../core/store';
+import { prefetchExercise } from '../exercises/exercise-registry';
 
 const lgMediaQuery = window.matchMedia('(min-width: 1024px)');
 
@@ -81,9 +82,16 @@ export function renderSidebar(
 ) {
     if (!sidebarEl) return;
 
-    // Attach delegated click listener once to handle clicks reliably
+    // Attach delegated click & intent-prefetch listeners once
     if (!isListenerBound) {
         isListenerBound = true;
+        sidebarEl.addEventListener('pointerdown', (e) => {
+            const item = (e.target as HTMLElement).closest<HTMLElement>('.nav-item');
+            const exId = item?.getAttribute('data-exercise-id');
+            if (exId) {
+                prefetchExercise(exId, store.getState().currentLanguageId);
+            }
+        });
         sidebarEl.addEventListener('click', (e) => {
             const item = (e.target as HTMLElement).closest<HTMLElement>('.nav-item');
             if (!item) return;

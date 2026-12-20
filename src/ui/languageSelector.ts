@@ -5,6 +5,27 @@ import { Exercise } from '../core/types';
 import { elements } from '../core/elements';
 import { ICONS } from './icons';
 
+export function resolveEffectiveLanguageId(
+    currentExercise: Exercise | undefined,
+    currentLanguageId: string
+): string {
+    if (!currentExercise) return currentLanguageId;
+    const enabledLanguages = getEnabledLanguages();
+    if (enabledLanguages.length <= 1) return currentLanguageId;
+
+    const availableLangIds = getExerciseAvailableLanguages(currentExercise.id);
+    const availableLanguages = enabledLanguages.map(lang => ({
+        ...lang,
+        isAvailable: availableLangIds.includes(lang.id),
+    }));
+
+    const activeIsAvailable = availableLanguages.some(l => l.id === currentLanguageId && l.isAvailable);
+    if (activeIsAvailable) return currentLanguageId;
+
+    const fallback = availableLanguages.find(l => l.isAvailable);
+    return fallback ? fallback.id : currentLanguageId;
+}
+
 export function renderLanguageSelector(container: HTMLElement, currentExercise: Exercise | undefined) {
     if (!container) return;
 
@@ -36,18 +57,6 @@ export function renderLanguageSelector(container: HTMLElement, currentExercise: 
             isAvailable
         };
     });
-
-    // Fallback logic: if current selected language is not available in current exercise, switch to first available
-    // without overwriting the user's cross-book preferredLanguage.
-    const activeIsAvailable = availableLanguages.find(l => l.id === currentLanguageId && l.isAvailable);
-    if (!activeIsAvailable) {
-        const fallback = availableLanguages.find(l => l.isAvailable);
-        if (fallback && fallback.id !== currentLanguageId) {
-            setTimeout(() => {
-                store.getState().setLanguage(fallback.id, { updatePreference: false });
-            }, 0);
-        }
-    }
 
     // Build styled dropdown HTML
     const optionsHtml = availableLanguages.map(lang => {

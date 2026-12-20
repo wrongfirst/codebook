@@ -101,6 +101,10 @@ function ensureKatexLoaded(options?: RenderMathOptions): void {
   }
 }
 
+export function warmKatex(): void {
+  ensureKatexLoaded();
+}
+
 export function renderMath(element: HTMLElement, options?: RenderMathOptions): void {
   if (!element) return;
   if (!containsMathDelimiters(element.textContent || '')) return;

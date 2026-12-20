@@ -6,9 +6,10 @@ import {
     getExerciseDisplayNumber,
     loadProblemDescription,
     loadExerciseTemplate,
+    prefetchExercise,
 } from './exercises/exercise-registry';
 import { parseMarkdown, escapeHtml } from './core/markdown';
-import { renderMath } from './core/math';
+import { renderMath, warmKatex } from './core/math';
 
 //module imports
 import { elements } from './core/elements';
@@ -29,7 +30,7 @@ import { setupCopyCodeButton } from './ui/copyCode';
 import { setupFormatCodeButton } from './ui/formatCode';
 import { initShortcuts } from './ui/shortcuts';
 import { createLazyLoader } from './ui/lazy';
-import { renderLanguageSelector } from './ui/languageSelector';
+import { renderLanguageSelector, resolveEffectiveLanguageId } from './ui/languageSelector';
 import { loadLanguageExtension, prefetchInactiveLanguageAssets } from './languages/language-registry';
 
 //freeze fetch to prevent monkey-patching by injected scripts 
@@ -45,7 +46,21 @@ const loadEditor = createLazyLoader(async () => {
 });
 const loadRunner = createLazyLoader(() => import('./core/runner'));
 const loadLanguageModule = createLazyLoader(() => import('./language'));
-const loadHighlighter = createLazyLoader(() => import('./core/highlighter'));
+type HighlighterModule = typeof import('./core/highlighter');
+let loadedHighlighterModule: HighlighterModule | null = null;
+const loadHighlighter = createLazyLoader(async () => {
+    const mod = await import('./core/highlighter');
+    loadedHighlighterModule = mod;
+    return mod;
+});
+
+function perfMark(name: string): void {
+    try {
+        performance?.mark?.(name);
+    } catch {
+        // Ignore environments without User Timing API
+    }
+}
 
 function loadGoogleFontsAsync(): void {
     const href = 'https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap';
@@ -113,10 +128,18 @@ window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (e)
 let lastRenderedExerciseId: string | null = null;
 let lastRenderedLanguageId: string | null = null;
 let lastRenderedCompletedIds: string[] = [];
-let lastRenderedUserCode: string | null = null;
+let lastRenderedSavedCode: string | null = null;
 let descriptionRenderSeq = 0;
 let editorSyncSeq = 0;
 let wave2Scheduled = false;
+let wave3WarmupStarted = false;
+
+function prefetchNextExercise(exerciseId: string, languageId: string): void {
+    const idx = exercises.findIndex(e => e.id === exerciseId);
+    if (idx !== -1 && idx + 1 < exercises.length) {
+        prefetchExercise(exercises[idx + 1].id, languageId, { speculative: true });
+    }
+}
 
 async function syncEditorForCurrentExercise(
     exerciseId: string,
@@ -134,7 +157,6 @@ async function syncEditorForCurrentExercise(
     if (activeLessonSlug !== exerciseId || currentLanguageId !== languageId) return;
 
     const code = store.getState().getUserCode(exerciseId, languageId) || initialCode;
-    lastRenderedUserCode = code;
     editorMod.loadExerciseCode(exerciseId, languageId, code, languageExtension);
 }
 
@@ -150,15 +172,28 @@ function schedulePostWave1Boot(): void {
         const { activeLessonSlug, currentLanguageId } = store.getState();
         const seq = ++editorSyncSeq;
 
-        // Wave 3: initialize language runner after Wave 2 editor mount completes,
-        // then schedule background prefetch for inactive languages
+        // Wave 3: initialize language runner + warm shared renderers + prefetch next lesson
         const startWave3 = () => {
+            perfMark('wave2:editor-ready');
+
+            if (!wave3WarmupStarted) {
+                wave3WarmupStarted = true;
+                const { activeLessonSlug: curExId, currentLanguageId: curLangId } = store.getState();
+                // Warm shared renderers once in parallel with runner init (no-op if Wave 1 already loaded them)
+                void loadHighlighter()
+                    .then((m) => m.warmHighlighter(curLangId))
+                    .catch(() => { });
+                warmKatex();
+                prefetchNextExercise(curExId, curLangId);
+            }
+
             void Promise.all([loadRunner(), loadLanguageModule()])
                 .then(([{ runner }, { activeRunner }]) => {
                     runner.init();
                     return activeRunner.whenReady?.();
                 })
                 .then(() => {
+                    perfMark('wave3:runner-ready');
                     const scheduleBackgroundPrefetch = () => {
                         const currentLang = store.getState().currentLanguageId;
                         prefetchInactiveLanguageAssets(currentLang).catch(() => { });
@@ -194,20 +229,26 @@ function render() {
 
     const prevExerciseId = lastRenderedExerciseId;
     const prevLanguageId = lastRenderedLanguageId;
-    const prevUserCode = lastRenderedUserCode;
+    const prevSavedCode = lastRenderedSavedCode;
 
     const currentEx = exercises.find(e => e.id === activeLessonSlug);
     if (!currentEx) return;
 
-    const savedUserCode = store.getState().getUserCode(activeLessonSlug, currentLanguageId);
-    const currentUserCode = savedUserCode || currentEx.variants?.[currentLanguageId]?.initialCode || '';
+    // Resolve unsupported language fallback synchronously before rendering/syncing to avoid a double render
+    const effectiveLanguageId = resolveEffectiveLanguageId(currentEx, currentLanguageId);
+    if (effectiveLanguageId !== currentLanguageId) {
+        store.getState().setLanguage(effectiveLanguageId, { updatePreference: false });
+        return;
+    }
+
+    const savedUserCode = store.getState().getUserCode(activeLessonSlug, currentLanguageId) ?? null;
 
     const isInitial = prevExerciseId === null || prevLanguageId === null;
     const isExerciseChanged = prevExerciseId !== null && activeLessonSlug !== prevExerciseId;
     const isLanguageChanged = prevLanguageId !== null && currentLanguageId !== prevLanguageId;
     const isCompletedChanged = completedSlugs.length !== lastRenderedCompletedIds.length ||
         completedSlugs.some((id, idx) => id !== lastRenderedCompletedIds[idx]);
-    const isUserCodeChanged = prevUserCode !== null && currentUserCode !== prevUserCode;
+    const isUserCodeChanged = !isInitial && !isExerciseChanged && !isLanguageChanged && savedUserCode !== prevSavedCode;
 
     //render only on key changes and not when say chat responses are streaming in
     if (!isInitial && !isExerciseChanged && !isLanguageChanged && !isCompletedChanged && !isUserCodeChanged) {
@@ -217,7 +258,7 @@ function render() {
     lastRenderedExerciseId = activeLessonSlug;
     lastRenderedLanguageId = currentLanguageId;
     lastRenderedCompletedIds = [...completedSlugs];
-    lastRenderedUserCode = currentUserCode;
+    lastRenderedSavedCode = savedUserCode;
 
     // If exercise or language changed (or initial load), update problem statement, language selector and editor
     if (isInitial || isExerciseChanged || isLanguageChanged) {
@@ -227,20 +268,39 @@ function render() {
 
         if (isInitial || isExerciseChanged) {
             const seq = ++descriptionRenderSeq;
-            const renderDescriptionContent = (markdown: string) => {
+            const renderDescriptionContent = async (markdown: string) => {
                 if (seq !== descriptionRenderSeq || !elements.description.desktop) return;
                 const descHtml = parseMarkdown(markdown);
-                elements.description.desktop.innerHTML = titleHtml + descHtml;
-                renderMath(elements.description.desktop);
-                // Progressively highlight fenced code blocks after paint
-                const targetEl = elements.description.desktop;
-                void loadHighlighter().then((m) => m.highlightCodeBlocksInElement(targetEl));
+                const staging = document.createElement('div');
+                staging.innerHTML = titleHtml + descHtml;
+                renderMath(staging);
+
+                // If highlighter is already warmed, highlight off-DOM before swapping for a single atomic paint
+                if (loadedHighlighterModule) {
+                    await loadedHighlighterModule.highlightCodeBlocksInElement(staging, { allowDetached: true });
+                    if (seq !== descriptionRenderSeq || !elements.description.desktop) return;
+                    elements.description.desktop.replaceChildren(...staging.childNodes);
+                } else {
+                    elements.description.desktop.replaceChildren(...staging.childNodes);
+                    const targetEl = elements.description.desktop;
+                    void loadHighlighter().then((m) => {
+                        if (seq !== descriptionRenderSeq) return;
+                        return m.highlightCodeBlocksInElement(targetEl);
+                    });
+                }
+
+                if (isInitial) {
+                    perfMark('wave1:paint');
+                } else {
+                    prefetchNextExercise(currentEx.id, currentLanguageId);
+                }
             };
 
             if (currentEx.description) {
-                renderDescriptionContent(currentEx.description);
+                void renderDescriptionContent(currentEx.description);
             } else {
-                if (elements.description.desktop) {
+                // Only show title-only placeholder on initial empty boot; on lesson switches keep previous content until ready
+                if (isInitial && elements.description.desktop) {
                     elements.description.desktop.innerHTML = titleHtml;
                 }
                 void loadProblemDescription(currentEx.id).then(renderDescriptionContent);
@@ -274,7 +334,9 @@ function render() {
         //reset output on exercise or language switch
         if (isExerciseChanged || isLanguageChanged) {
             elements.output.textContent = "// Ready...";
+            const statusSeq = editorSyncSeq;
             void loadLanguageModule().then(({ activeRunner }) => {
+                if (statusSeq !== editorSyncSeq) return;
                 if (activeRunner.getStatus?.() === 'ready') {
                     status.setReady();
                 }
@@ -282,7 +344,12 @@ function render() {
         }
     } else if (isUserCodeChanged && loadedEditorModule) {
         // In-place update of editor code when store changes externally (e.g. backup restore or Gist pull)
-        loadedEditorModule.setEditorCode(currentUserCode);
+        if (savedUserCode !== null) {
+            loadedEditorModule.setEditorCode(savedUserCode);
+        } else {
+            const seq = ++editorSyncSeq;
+            void syncEditorForCurrentExercise(activeLessonSlug, currentLanguageId, seq);
+        }
     }
 
     //sidebar & progress (updates on exercise switch or completion changes)

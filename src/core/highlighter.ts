@@ -96,8 +96,17 @@ export function highlightCodeSnippet(code: string, lang?: string): string {
   return escapeHtml(code);
 }
 
-export async function highlightCodeBlocksInElement(root: HTMLElement): Promise<void> {
-  if (!root || !root.isConnected) return;
+export async function warmHighlighter(lang?: string): Promise<void> {
+  if (!lang) return;
+  await ensureLanguageLoaded(lang);
+}
+
+export async function highlightCodeBlocksInElement(
+  root: HTMLElement,
+  options?: { allowDetached?: boolean }
+): Promise<void> {
+  const allowDetached = options?.allowDetached ?? false;
+  if (!root || (!allowDetached && !root.isConnected)) return;
 
   const blocks = Array.from(root.querySelectorAll<HTMLElement>('pre > code.hljs'));
   if (blocks.length === 0) return;
@@ -118,10 +127,10 @@ export async function highlightCodeBlocksInElement(root: HTMLElement): Promise<v
 
   await Promise.all(Array.from(distinctLangs).map((lang) => ensureLanguageLoaded(lang)));
 
-  if (!root.isConnected) return;
+  if (!allowDetached && !root.isConnected) return;
 
   for (const { el, lang } of blocksWithLang) {
-    if (!el.isConnected || el.dataset.highlighted === 'yes') continue;
+    if ((!allowDetached && !el.isConnected) || el.dataset.highlighted === 'yes') continue;
     const target = canonicalName[lang] || lang;
     if (!hljs.getLanguage(target)) continue;
     try {

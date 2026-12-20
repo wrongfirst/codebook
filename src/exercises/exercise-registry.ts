@@ -448,5 +448,29 @@ export function getExerciseDisplayTitle(exerciseId: string): string {
   return displayNum ? `${displayNum} ${ex.title}` : ex.title;
 }
 
+export function prefetchExercise(
+  exerciseId: string,
+  langId: string,
+  options?: { speculative?: boolean }
+): void {
+  if (!exerciseId) return;
+  if (
+    options?.speculative &&
+    typeof navigator !== 'undefined' &&
+    Boolean((navigator as any).connection?.saveData)
+  ) {
+    return;
+  }
+
+  void loadProblemDescription(exerciseId).catch(() => { });
+
+  const available = getExerciseAvailableLanguages(exerciseId);
+  const targetLang = available.includes(langId) ? langId : available[0];
+  if (targetLang) {
+    void loadExerciseTemplate(exerciseId, targetLang).catch(() => { });
+  }
+}
+
+
 
 
