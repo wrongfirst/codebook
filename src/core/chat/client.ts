@@ -230,9 +230,9 @@ export function streamCompletion(options: StreamOptions): Stream.Stream<string, 
                 );
               }
 
-              const delta = parsed.choices?.[0]?.delta?.content ?? parsed.choices?.[0]?.text ?? "";
-              if (typeof delta === "string" && delta.length > 0) {
-                return Option.some(delta);
+              const delta = parsed.choices?.[0]?.delta?.content ?? parsed.choices?.[0]?.text;
+              if ((typeof delta === "string" && delta.length > 0) || typeof delta === "number") {
+                return Option.some(String(delta));
               }
             } catch {
               // ignore malformed JSON chunk in stream
