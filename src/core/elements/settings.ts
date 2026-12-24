@@ -11,93 +11,21 @@ export const settingsElements = {
     get vimToggle() {
       return byId<HTMLInputElement>("vim-mode-toggle");
     },
-    get runnerModeSelect() {
-      return byId<HTMLSelectElement>("runner-mode-select");
-    },
     get chatToggle() {
       return byId<HTMLInputElement>("chat-mode-toggle");
     },
-    get chatFields() {
-      return byId("chat-settings-fields");
+    get proSettingsGroup() {
+      return byId("pro-settings-group");
     },
-    get chatManagedSection() {
-      return byId("chat-managed-section");
+    get proSettingsLegendPro() {
+      return byId("pro-settings-legend-pro");
     },
-    // Account Cloud Sync (Pro)
-    get cloudSyncSection() {
-      return byId("cloud-sync-section");
+    get proUpgradePromptBtn() {
+      return byId<HTMLButtonElement>("pro-upgrade-prompt-btn");
     },
     get cloudSyncToggle() {
       return byId<HTMLInputElement>("cloud-sync-toggle");
     },
-    // Gist Sync
-    get gistSyncBadge() {
-      return byId("gist-sync-badge");
-    },
-    get gistSyncDot() {
-      return byId("gist-sync-dot");
-    },
-    get gistSyncBadgeText() {
-      return byId("gist-sync-badge-text");
-    },
-    get gistLoggedOutView() {
-      return byId("gist-logged-out-view");
-    },
-    get gistLoggedInView() {
-      return byId("gist-logged-in-view");
-    },
-    get gistOAuthLoginBtn() {
-      return byId<HTMLButtonElement>("gist-oauth-login-btn");
-    },
-    get gistOAuthLoginIcon() {
-      return byId("gist-oauth-login-icon");
-    },
-    get gistAccountUsername() {
-      return byId("gist-account-username");
-    },
-    get gistOpenLink() {
-      return byId<HTMLAnchorElement>("gist-open-link");
-    },
-    get gistSyncNowBtn() {
-      return byId<HTMLButtonElement>("gist-sync-now-btn");
-    },
-    get gistSyncNowText() {
-      return byId("gist-sync-now-text");
-    },
-    get gistPullBtn() {
-      return byId<HTMLButtonElement>("gist-pull-btn");
-    },
-    get gistUnlinkBtn() {
-      return byId<HTMLButtonElement>("gist-unlink-btn");
-    },
-    get gistAutosyncToggle() {
-      return byId<HTMLInputElement>("gist-autosync-toggle");
-    },
-    get gistStatusMsg() {
-      return byId("gist-status-msg");
-    },
-    get gistManualToggleBtn() {
-      return byId<HTMLButtonElement>("gist-manual-toggle-btn");
-    },
-    get gistManualChevron() {
-      return byId("gist-manual-chevron");
-    },
-    get gistManualToggleLabel() {
-      return byId("gist-manual-toggle-label");
-    },
-    get gistManualView() {
-      return byId("gist-manual-view");
-    },
-    get gistManualToken() {
-      return byId<HTMLInputElement>("gist-manual-token");
-    },
-    get gistManualId() {
-      return byId<HTMLInputElement>("gist-manual-id");
-    },
-    get gistManualConnectBtn() {
-      return byId<HTMLButtonElement>("gist-manual-connect-btn");
-    },
-
     get exportBackupBtn() {
       return byId<HTMLButtonElement>("export-backup-btn");
     },

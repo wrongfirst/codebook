@@ -1,6 +1,5 @@
 import type { CodeRunner, ExecutionResult, RunnerStatus } from "../core/types";
 import { siteConfig } from "../core/siteConfig";
-import { showPopup } from "../ui/popup";
 import { store } from "../core/store";
 
 export interface RemoteRunnerAdapterOptions {
@@ -98,11 +97,7 @@ export class RemoteRunnerAdapter implements CodeRunner {
 
   private notifyFallback(reason = "Switched to in-browser runner"): void {
     try {
-      if (this.options.onFallback) {
-        this.options.onFallback(reason);
-      } else {
-        showPopup(reason);
-      }
+      this.options.onFallback?.(reason);
     } catch (err) {
       console.warn("[RemoteRunnerAdapter] Failed to notify fallback:", err);
     }

@@ -1,6 +1,6 @@
 //TODO: Are there portions here that can be pushed off to index.html?
 import { elements } from "../core/elements";
-import { store, STORAGE_KEY, ensureSettingsDecrypted, GistSyncSettings } from "../core/store";
+import { store, STORAGE_KEY } from "../core/store";
 import { clearPersistedStorage } from "../core/store/storage/encryptedStorage";
 import { clearUserSettingsStorage } from "../core/store/storage/userSettingsStorage";
 import { updateEditorVimMode } from "../core/editor";
@@ -8,17 +8,6 @@ import { ICONS } from "./icons";
 import { abortAllStreams } from "./chatPanel";
 import { showConfirmDialog } from "./resetProgress";
 import { showPopup } from "./popup";
-import {
-  pullFromGist,
-  pushToGist,
-  initiateOAuthLogin,
-  subscribeSyncStatus,
-  getSyncStatus,
-  SyncStateEvent,
-  createAndLinkGist,
-} from "../core/sync/syncManager";
-import { validateToken, extractGistId } from "../core/sync/gistClient";
-import { Effect } from "effect";
 import { SITE_SLUG, SITE_TITLE } from "../core/siteConfig";
 import { buildManualExportPayload, parseManualImport } from "../core/backup";
 import { downloadJsonFile } from "./download";
@@ -27,15 +16,11 @@ import { isFeatureEnabled } from "../core/features";
 import { useAuthStore } from "../core/auth/authStore";
 import { openProUpgradeModal } from "./proUpgradeModal";
 
-let isManualGistExpanded = false;
 let settingsModal: ModalController | null = null;
 
 function initSettings() {
   if (settingsModal) return;
 
-  if (elements.settings.gistOAuthLoginIcon) {
-    elements.settings.gistOAuthLoginIcon.innerHTML = ICONS.GITHUB;
-  }
   if (elements.settings.exportBackupIcon) {
     elements.settings.exportBackupIcon.innerHTML = ICONS.DOWNLOAD;
   }
@@ -45,18 +30,10 @@ function initSettings() {
   if (elements.settings.clearStorageIcon) {
     elements.settings.clearStorageIcon.innerHTML = ICONS.TRASH;
   }
-  if (elements.settings.gistManualChevron) {
-    elements.settings.gistManualChevron.innerHTML = ICONS.CHEVRON_RIGHT;
-  }
 
   settingsModal = createModal({
     modal: elements.settings.modal,
     closeBtn: elements.settings.closeBtn,
-  });
-
-  // Subscribe to reactive sync status updates
-  subscribeSyncStatus((event) => {
-    updateSyncStatusUI(event);
   });
 
   // Bind static event listeners once
@@ -96,12 +73,6 @@ function bindStaticListeners() {
     updateEditorVimMode(enabled);
   });
 
-  // Runner mode select listener
-  elements.settings.runnerModeSelect?.addEventListener("change", (e) => {
-    const mode = (e.target as HTMLSelectElement).value as "remote" | "wasm";
-    store.getState().setRunnerMode?.(mode);
-  });
-
   // Chat toggle listener
   elements.settings.chatToggle?.addEventListener("change", (e) => {
     const enabled = (e.target as HTMLInputElement).checked;
@@ -135,55 +106,17 @@ function bindStaticListeners() {
     handleClearLocalStorage();
   });
 
-  // Gist Sync listeners
-  elements.settings.gistOAuthLoginBtn?.addEventListener("click", () => {
-    initiateOAuthLogin();
-  });
-
-  // Collapsible Manual PAT toggle
-  updateManualGistToggleUI();
-  elements.settings.gistManualToggleBtn?.addEventListener("click", () => {
-    isManualGistExpanded = !isManualGistExpanded;
-    updateManualGistToggleUI();
-  });
-
-  elements.settings.gistManualConnectBtn?.addEventListener("click", () => {
-    handleManualGistConnect();
-  });
-
-  elements.settings.gistSyncNowBtn?.addEventListener("click", () => {
-    handleSyncNow();
-  });
-
-  elements.settings.gistPullBtn?.addEventListener("click", () => {
-    handlePullGist();
-  });
-
-  elements.settings.gistUnlinkBtn?.addEventListener("click", () => {
-    handleUnlinkGist();
-  });
-
-  elements.settings.gistAutosyncToggle?.addEventListener("change", (e) => {
-    const checked = (e.target as HTMLInputElement).checked;
-    store.getState().setGistSyncSettings({ autoSync: checked });
+  // Pro upgrade prompt button
+  elements.settings.proUpgradePromptBtn?.addEventListener("click", () => {
+    openProUpgradeModal();
   });
 }
 
 function syncSettingsUI() {
-  const {
-    vimMode: isVimEnabled,
-    chatSettings,
-    cloudSyncEnabled,
-    gistSyncSettings,
-  } = store.getState();
+  const { vimMode: isVimEnabled, chatSettings, cloudSyncEnabled } = store.getState();
 
   if (elements.settings.vimToggle) {
     elements.settings.vimToggle.checked = isVimEnabled;
-  }
-
-  const runnerMode = store.getState().runnerMode || "wasm";
-  if (elements.settings.runnerModeSelect) {
-    elements.settings.runnerModeSelect.value = runnerMode;
   }
 
   const cloudEnabled = isFeatureEnabled("cloud");
@@ -194,42 +127,24 @@ function syncSettingsUI() {
     elements.settings.chatToggle.disabled = !isPro;
   }
 
-  if (elements.settings.cloudSyncSection) {
-    elements.settings.cloudSyncSection.classList.toggle("hidden", !isPro);
-    elements.settings.cloudSyncSection.classList.toggle("flex", isPro);
-  }
   if (elements.settings.cloudSyncToggle) {
-    elements.settings.cloudSyncToggle.checked = cloudSyncEnabled !== false;
+    elements.settings.cloudSyncToggle.checked = isPro && cloudSyncEnabled !== false;
+    elements.settings.cloudSyncToggle.disabled = !isPro;
   }
 
-  renderManagedAISection(isPro, cloudEnabled);
-  renderGistSection(gistSyncSettings);
+  if (elements.settings.proSettingsGroup) {
+    elements.settings.proSettingsGroup.classList.toggle("opacity-60", !isPro);
+  }
+
+  if (elements.settings.proSettingsLegendPro) {
+    elements.settings.proSettingsLegendPro.classList.toggle("hidden", !isPro);
+  }
+
+  if (elements.settings.proUpgradePromptBtn) {
+    elements.settings.proUpgradePromptBtn.classList.toggle("hidden", !cloudEnabled || isPro);
+  }
 
   updateStorageUsageDisplay();
-}
-
-function renderManagedAISection(isPro: boolean, cloudEnabled: boolean) {
-  const container = elements.settings.chatManagedSection;
-  const fields = elements.settings.chatFields;
-  if (!container || !fields) return;
-
-  if (!cloudEnabled || isPro) {
-    fields.classList.add("hidden");
-    container.innerHTML = "";
-    return;
-  }
-
-  fields.classList.remove("hidden");
-  container.innerHTML = `
-            <div class="p-2.5 rounded-lg border border-border-default bg-bg-app flex items-center justify-between">
-                <span class="text-xs text-fg-muted">Upgrade to Pro to enable Rubber Duck AI tutoring.</span>
-                <button type="button" id="chat-upgrade-pro-btn" class="text-xs font-medium text-amber-500 hover:text-amber-400 cursor-pointer">Upgrade to Pro &rarr;</button>
-            </div>
-        `;
-
-  container.querySelector("#chat-upgrade-pro-btn")?.addEventListener("click", () => {
-    openProUpgradeModal();
-  });
 }
 
 export function openSettingsModal() {
@@ -395,260 +310,3 @@ function handleClearLocalStorage() {
 // ==========================================
 // Gist Sync UI Renderers and Handlers
 // ==========================================
-
-function updateSyncStatusUI(event: SyncStateEvent) {
-  const badge = elements.settings.gistSyncBadge;
-  const dot = elements.settings.gistSyncDot;
-  const badgeText = elements.settings.gistSyncBadgeText;
-  const syncNowBtn = elements.settings.gistSyncNowBtn;
-  const syncNowText = elements.settings.gistSyncNowText;
-
-  if (!badge || !dot || !badgeText) return;
-
-  const gistSettings = store.getState().gistSyncSettings;
-  const isAuthenticated = Boolean(gistSettings?.enabled && gistSettings?.token);
-
-  if (!isAuthenticated) {
-    badge.classList.remove("hidden");
-    badge.classList.add("flex");
-    dot.className = "w-1.5 h-1.5 rounded-full bg-fg-muted";
-    badgeText.textContent = "Not connected";
-    badgeText.className = "text-fg-muted";
-    return;
-  }
-
-  badge.classList.remove("hidden");
-  badge.classList.add("flex");
-
-  if (event.status === "syncing") {
-    dot.className = "w-1.5 h-1.5 rounded-full bg-yellow-400 animate-pulse";
-    badgeText.textContent = "Syncing...";
-    badgeText.className = "text-yellow-400 font-medium";
-    if (syncNowBtn) syncNowBtn.disabled = true;
-    if (syncNowText) syncNowText.textContent = "Syncing...";
-  } else if (event.status === "error") {
-    dot.className = "w-1.5 h-1.5 rounded-full bg-red-500";
-    badgeText.textContent = "Sync Error";
-    badgeText.className = "text-red-400 font-medium";
-    if (syncNowBtn) syncNowBtn.disabled = false;
-    if (syncNowText) syncNowText.textContent = "Sync Now";
-  } else if (event.status === "offline") {
-    dot.className = "w-1.5 h-1.5 rounded-full bg-fg-muted";
-    badgeText.textContent = "Offline";
-    badgeText.className = "text-fg-muted";
-    if (syncNowBtn) syncNowBtn.disabled = true;
-    if (syncNowText) syncNowText.textContent = "Sync Now";
-  } else {
-    // Synced / Idle while authenticated (linked or awaiting first lazy Gist creation)
-    dot.className = "w-1.5 h-1.5 rounded-full bg-green-500";
-    if (gistSettings?.gistId && event.lastSyncedAt) {
-      const timeAgo = formatTimeAgo(event.lastSyncedAt);
-      badgeText.textContent = `Synced ${timeAgo}`;
-    } else {
-      badgeText.textContent = "Connected";
-    }
-    badgeText.className = "text-green-500 font-medium";
-    if (syncNowBtn) syncNowBtn.disabled = false;
-    if (syncNowText) syncNowText.textContent = "Sync Now";
-  }
-}
-
-function formatTimeAgo(timestamp: number): string {
-  const elapsedSeconds = Math.max(0, Math.floor((Date.now() - timestamp) / 1000));
-  if (elapsedSeconds < 10) return "just now";
-  if (elapsedSeconds < 60) return `${elapsedSeconds}s ago`;
-  const elapsedMinutes = Math.floor(elapsedSeconds / 60);
-  if (elapsedMinutes < 60) return `${elapsedMinutes}m ago`;
-  const elapsedHours = Math.floor(elapsedMinutes / 60);
-  if (elapsedHours < 24) return `${elapsedHours}h ago`;
-  const elapsedDays = Math.floor(elapsedHours / 24);
-  return `${elapsedDays}d ago`;
-}
-
-let cachedGitHubUsername: string | null = null;
-let isValidatingGitHubUser = false;
-
-function renderGistSection(settings: GistSyncSettings) {
-  const isAuthenticated = Boolean(settings.enabled && settings.token);
-  const hasLinkedGist = Boolean(settings.gistId);
-  const loggedOutView = elements.settings.gistLoggedOutView;
-  const loggedInView = elements.settings.gistLoggedInView;
-  const usernameEl = elements.settings.gistAccountUsername;
-  const openLink = elements.settings.gistOpenLink;
-  const autosyncToggle = elements.settings.gistAutosyncToggle;
-
-  if (isAuthenticated) {
-    loggedOutView?.classList.add("hidden");
-    loggedInView?.classList.remove("hidden");
-    loggedInView?.classList.add("flex");
-
-    if (openLink) {
-      if (hasLinkedGist) {
-        openLink.href = `https://gist.github.com/${extractGistId(settings.gistId)}`;
-        openLink.classList.remove("hidden");
-        openLink.classList.add("flex");
-      } else {
-        openLink.href = "#";
-        openLink.classList.add("hidden");
-        openLink.classList.remove("flex");
-      }
-    }
-
-    if (autosyncToggle) {
-      autosyncToggle.checked = settings.autoSync !== false;
-    }
-
-    if (usernameEl) {
-      if (cachedGitHubUsername) {
-        usernameEl.textContent = `Connected as @${cachedGitHubUsername}`;
-      } else {
-        usernameEl.textContent = "Connected to GitHub";
-        if (!isValidatingGitHubUser) {
-          isValidatingGitHubUser = true;
-          ensureSettingsDecrypted()
-            .then(() => {
-              const activeToken = store.getState().gistSyncSettings?.token;
-              if (activeToken && !activeToken.startsWith("enc:v1:")) {
-                return Effect.runPromise(validateToken(activeToken)).then((res) => {
-                  if (res.valid && res.username) {
-                    cachedGitHubUsername = res.username;
-                    if (elements.settings.gistAccountUsername) {
-                      elements.settings.gistAccountUsername.textContent = `Connected as @${res.username}`;
-                    }
-                  }
-                });
-              }
-            })
-            .catch(() => {})
-            .finally(() => {
-              isValidatingGitHubUser = false;
-            });
-        }
-      }
-    }
-  } else {
-    cachedGitHubUsername = null;
-    loggedOutView?.classList.remove("hidden");
-    loggedInView?.classList.add("hidden");
-    loggedInView?.classList.remove("flex");
-  }
-
-  updateSyncStatusUI(getSyncStatus());
-}
-
-function updateManualGistToggleUI() {
-  syncDisclosureUI(
-    elements.settings.gistManualView,
-    elements.settings.gistManualChevron,
-    elements.settings.gistManualToggleLabel,
-    isManualGistExpanded,
-    {
-      expanded: "Hide Personal Access Token (PAT) setup",
-      collapsed: "Or connect manually with Personal Access Token (PAT)",
-    },
-  );
-}
-
-function showGistStatus(message: string, isError = false) {
-  showTimedBanner(elements.settings.gistStatusMsg, message, isError, 6000);
-}
-
-async function handleSyncNow() {
-  showGistStatus("Syncing progress to GitHub Gist...");
-  try {
-    await Effect.runPromise(pushToGist());
-    syncSettingsUI();
-    showGistStatus("Synced successfully with GitHub Gist.");
-  } catch (err: any) {
-    showGistStatus(`Sync failed: ${err?.message || "Network error"}`, true);
-  }
-}
-
-async function handlePullGist() {
-  showGistStatus("Pulling latest progress from GitHub Gist...");
-  try {
-    await Effect.runPromise(pullFromGist({ smartMerge: true }));
-    showGistStatus("Progress pulled and merged successfully.");
-    syncSettingsUI();
-  } catch (err: any) {
-    showGistStatus(`Pull failed: ${err?.message || "Network error"}`, true);
-  }
-}
-
-function handleUnlinkGist() {
-  showConfirmDialog({
-    title: "Disconnect GitHub Sync",
-    message:
-      "Are you sure you want to disconnect? Your local progress will be preserved, but cloud syncing will stop across all books on this device.",
-    confirmText: "Disconnect",
-    onConfirm: () => {
-      cachedGitHubUsername = null;
-      store.getState().unlinkGist();
-      syncSettingsUI();
-      showGistStatus("Disconnected from GitHub Gist.");
-    },
-  });
-}
-
-async function handleManualGistConnect() {
-  const tokenInput = elements.settings.gistManualToken;
-  const idInput = elements.settings.gistManualId;
-  if (!tokenInput || !idInput) return;
-
-  const token = tokenInput.value.trim();
-  const gistId = idInput.value.trim();
-
-  if (!token) {
-    showGistStatus("Error: GitHub Personal Access Token is required.", true);
-    return;
-  }
-
-  const { gistManualConnectBtn } = elements.settings;
-  if (gistManualConnectBtn) {
-    gistManualConnectBtn.disabled = true;
-    gistManualConnectBtn.textContent = "Connecting...";
-  }
-
-  try {
-    if (gistId) {
-      // Connect to existing Gist
-      const now = Date.now();
-      store.getState().setGistSyncSettings({
-        enabled: true,
-        token,
-        gistId,
-        autoSync: true,
-        lastSyncedAt: now,
-      });
-      showPopup("Syncing from GitHub...", 3000);
-      try {
-        await Effect.runPromise(pullFromGist({ smartMerge: true }));
-        showGistStatus("Connected and pulled from Gist successfully.");
-        showPopup("Connected to GitHub!");
-        tokenInput.value = "";
-        idInput.value = "";
-        syncSettingsUI();
-      } catch (err: any) {
-        store.getState().unlinkGist();
-        showGistStatus(`Failed to pull from Gist: ${err?.message || "Network error"}`, true);
-      }
-    } else {
-      // Create new Gist
-      try {
-        await Effect.runPromise(createAndLinkGist(token));
-        showGistStatus("New Gist created and linked successfully.");
-        showPopup("Connected to GitHub!");
-        tokenInput.value = "";
-        idInput.value = "";
-        syncSettingsUI();
-      } catch (err: any) {
-        showGistStatus(`Failed to create Gist: ${err?.message || "Network error"}`, true);
-      }
-    }
-  } finally {
-    if (gistManualConnectBtn) {
-      gistManualConnectBtn.disabled = false;
-      gistManualConnectBtn.textContent = "Connect Manually";
-    }
-  }
-}

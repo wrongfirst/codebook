@@ -238,7 +238,7 @@ describe("RemoteRunnerAdapter", () => {
   });
 
   describe("Automatic In-Browser Fallback Seam", () => {
-    it("falls back to in-browser runner and notifies user when HTTP 403 (Pro tier required)", async () => {
+    it("falls back silently to in-browser runner when HTTP 403 (Pro tier required)", async () => {
       const showPopupSpy = vi.spyOn(popupModule, "showPopup").mockImplementation(() => {});
 
       mockFetch.mockResolvedValue({
@@ -256,7 +256,7 @@ describe("RemoteRunnerAdapter", () => {
       const result = await adapter.run("def solution(): return 1", "test()");
 
       expect(mockFallbackRunner.run).toHaveBeenCalledWith("def solution(): return 1", "test()");
-      expect(showPopupSpy).toHaveBeenCalledWith("Switched to in-browser runner");
+      expect(showPopupSpy).not.toHaveBeenCalled();
       expect(result).toEqual({
         success: true,
         output: "fallback output",

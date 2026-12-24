@@ -641,7 +641,61 @@
             id="settings-content"
             class="px-[var(--gutter-pane)] pt-2 pb-[var(--gutter-pane)] overflow-y-auto grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-[var(--gap-section)] items-start"
           >
-            <!-- Left Column: Editor & AI Assistant -->
+            <!-- Left Column: Pro Features -->
+            <fieldset
+              class="border border-dashed border-border-default rounded-lg px-4 pb-4 pt-3 min-w-0"
+            >
+              <legend class="px-1.5 text-[11px] font-medium text-fg-muted">
+                <span id="pro-settings-legend-pro" class="hidden uppercase tracking-wider"
+                  >Pro</span
+                >
+                <button
+                  type="button"
+                  id="pro-upgrade-prompt-btn"
+                  class="text-amber-500 hover:text-amber-400 transition-colors cursor-pointer"
+                >
+                  Upgrade to Pro to unlock
+                </button>
+              </legend>
+
+              <div id="pro-settings-group" class="flex flex-col space-y-6 transition-opacity">
+                <!-- Rubber Duck Assistant -->
+                <div class="flex items-center justify-between gap-4">
+                  <div class="flex flex-col pr-4 space-y-0.5">
+                    <span class="text-sm text-fg-primary font-medium">Rubber Duck</span>
+                    <span class="text-xs text-fg-muted">AI coding assistant and code reviewer</span>
+                  </div>
+                  <label
+                    class="relative inline-flex items-center cursor-pointer select-none shrink-0"
+                  >
+                    <input type="checkbox" id="chat-mode-toggle" class="sr-only peer" />
+                    <div
+                      class="w-10 h-5 bg-bg-subbar ring-1 ring-border-default peer-checked:ring-brand peer-focus:outline-none peer-focus-visible:ring-brand rounded-full peer peer-checked:after:translate-x-5 peer-checked:after:border-white after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all transition-colors peer-checked:bg-brand peer-disabled:cursor-not-allowed"
+                    ></div>
+                  </label>
+                </div>
+
+                <!-- Cloud Sync -->
+                <div class="flex items-center justify-between gap-4">
+                  <div class="flex flex-col pr-4 space-y-0.5">
+                    <span class="text-sm text-fg-primary font-medium">Cloud Sync</span>
+                    <span class="text-xs text-fg-muted"
+                      >Automatically sync progress and chats across devices</span
+                    >
+                  </div>
+                  <label
+                    class="relative inline-flex items-center cursor-pointer select-none shrink-0"
+                  >
+                    <input type="checkbox" id="cloud-sync-toggle" class="sr-only peer" checked />
+                    <div
+                      class="w-10 h-5 bg-bg-subbar ring-1 ring-border-default peer-checked:ring-brand peer-focus:outline-none peer-focus-visible:ring-brand rounded-full peer peer-checked:after:translate-x-5 peer-checked:after:border-white after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all transition-colors peer-checked:bg-brand peer-disabled:cursor-not-allowed"
+                    ></div>
+                  </label>
+                </div>
+              </div>
+            </fieldset>
+
+            <!-- Right Column: General, Backup & Storage -->
             <div class="flex flex-col space-y-6">
               <!-- Vim Mode -->
               <div class="hidden md:flex items-center justify-between">
@@ -657,230 +711,6 @@
                     class="w-10 h-5 bg-bg-subbar ring-1 ring-border-default peer-checked:ring-brand peer-focus:outline-none peer-focus-visible:ring-brand rounded-full peer peer-checked:after:translate-x-5 peer-checked:after:border-white after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all transition-colors peer-checked:bg-brand"
                   ></div>
                 </label>
-              </div>
-
-              <!-- Runner Mode -->
-              <div class="flex items-center justify-between py-2 border-b border-border-default">
-                <div class="flex flex-col pr-4">
-                  <span class="text-sm text-fg-primary font-medium">Execution Engine</span>
-                  <span class="text-xs text-fg-muted"
-                    >Choose between Remote Runner and In-Browser (Wasm)</span
-                  >
-                </div>
-                <select
-                  id="runner-mode-select"
-                  class="bg-bg-app border border-border-default text-fg-primary text-xs rounded-md px-2.5 py-1.5 focus:outline-none focus:border-brand cursor-pointer"
-                >
-                  <option value="remote">Remote Runner</option>
-                  <option value="wasm">In-Browser (Wasm)</option>
-                </select>
-              </div>
-
-              <!-- Rubber Duck Assistant Section -->
-              <div class="flex flex-col">
-                <div class="flex items-center justify-between">
-                  <div class="flex flex-col pr-4 space-y-0.5">
-                    <span class="text-sm text-fg-primary font-medium">Rubber Duck</span>
-                    <span class="text-xs text-fg-muted"
-                      >Glorified rubber duck &amp; reviewer (bring your own API key or setup a local
-                      server)</span
-                    >
-                  </div>
-                  <label
-                    class="relative inline-flex items-center cursor-pointer select-none shrink-0"
-                  >
-                    <input type="checkbox" id="chat-mode-toggle" class="sr-only peer" />
-                    <div
-                      class="w-10 h-5 bg-bg-subbar ring-1 ring-border-default peer-checked:ring-brand peer-focus:outline-none peer-focus-visible:ring-brand rounded-full peer peer-checked:after:translate-x-5 peer-checked:after:border-white after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all transition-colors peer-checked:bg-brand"
-                    ></div>
-                  </label>
-                </div>
-
-                <!-- Collapsible Chat Settings -->
-                <div
-                  id="chat-settings-fields"
-                  class="space-y-3 pt-3 pl-3 mt-2 border-l-2 border-border-default/40 hidden"
-                >
-                  <!-- Managed Pro AI Section -->
-                  <div id="chat-managed-section" class="flex flex-col space-y-1.5">
-                    <!-- dynamically rendered in settings.ts -->
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <!-- Right Column: Cloud Sync, Backup & Storage -->
-            <div class="flex flex-col space-y-6">
-              <!-- Account Cloud Sync Section (Pro Only) -->
-              <div id="cloud-sync-section" class="hidden flex-col space-y-3">
-                <div class="flex items-center justify-between gap-4">
-                  <div class="flex flex-col space-y-0.5">
-                    <span class="text-sm text-fg-primary font-medium">Account Cloud Sync</span>
-                    <span class="text-xs text-fg-muted"
-                      >Automatically sync progress and chats across devices in the background</span
-                    >
-                  </div>
-                  <label
-                    class="relative inline-flex items-center cursor-pointer select-none shrink-0"
-                  >
-                    <input type="checkbox" id="cloud-sync-toggle" class="sr-only peer" checked />
-                    <div
-                      class="w-10 h-5 bg-bg-subbar ring-1 ring-border-default peer-checked:ring-brand peer-focus:outline-none peer-focus-visible:ring-brand rounded-full peer peer-checked:after:translate-x-5 peer-checked:after:border-white after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all transition-colors peer-checked:bg-brand"
-                    ></div>
-                  </label>
-                </div>
-              </div>
-
-              <!-- Cloud Sync (GitHub Gist) Section -->
-              <div class="flex flex-col space-y-3">
-                <div class="flex items-start justify-between gap-4">
-                  <div class="flex flex-col space-y-0.5">
-                    <span class="text-sm text-fg-primary font-medium">Cloud Sync</span>
-                    <span class="text-xs text-fg-muted"
-                      >Sync your progress and settings across devices via GitHub Gists</span
-                    >
-                  </div>
-                  <div
-                    id="gist-sync-badge"
-                    class="hidden items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-medium bg-bg-subbar shrink-0"
-                  >
-                    <span id="gist-sync-dot" class="w-1.5 h-1.5 rounded-full bg-fg-muted"></span>
-                    <span id="gist-sync-badge-text" class="text-fg-muted">Not connected</span>
-                  </div>
-                </div>
-
-                <!-- Logged Out View: Sign in with GitHub -->
-                <div id="gist-logged-out-view" class="flex flex-col space-y-2.5">
-                  <ul
-                    class="list-none text-[11px] text-fg-muted/85 pl-0 space-y-0.5 leading-relaxed"
-                  >
-                    <li>
-                      Requires <strong>gist</strong> read and write scopes to backup your progress
-                    </li>
-                    <li>We don't store your token on any external servers</li>
-                  </ul>
-
-                  <button
-                    type="button"
-                    id="gist-oauth-login-btn"
-                    class="btn btn--md btn--primary btn--icon self-start"
-                  >
-                    <span id="gist-oauth-login-icon" class="btn-icon-accent"></span>
-                    <span>Sign in with GitHub</span>
-                  </button>
-
-                  <!-- Collapsible Manual PAT Toggle -->
-                  <div>
-                    <button
-                      type="button"
-                      id="gist-manual-toggle-btn"
-                      class="text-[11px] text-fg-muted hover:text-fg-primary inline-flex items-center gap-1 transition-colors cursor-pointer select-none py-0.5"
-                    >
-                      <span
-                        id="gist-manual-chevron"
-                        class="inline-flex items-center justify-center transition-transform duration-150"
-                      ></span>
-                      <span id="gist-manual-toggle-label"><!-- injected via js --></span>
-                    </button>
-                  </div>
-
-                  <!-- Collapsible Manual PAT Section -->
-                  <div
-                    id="gist-manual-view"
-                    class="hidden flex-col space-y-2 pl-3 border-l-2 border-border-default/40"
-                  >
-                    <div class="flex items-center justify-between">
-                      <span class="text-[10px] text-fg-muted"
-                        >GitHub PAT (requires gist scope)</span
-                      >
-                      <a
-                        href="https://github.com/settings/tokens/new?scopes=gist&description=Codebook+Cloud+Sync"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        class="text-[10px] text-brand hover:underline cursor-pointer"
-                        >Generate new PAT ↗</a
-                      >
-                    </div>
-                    <input
-                      type="text"
-                      id="gist-manual-token"
-                      placeholder="ghp_..."
-                      class="w-full h-[var(--ctrl-md)] px-2.5 text-xs bg-bg-editor rounded text-fg-primary placeholder:text-fg-muted focus:outline-none focus:ring-1 focus:ring-brand/60 font-mono"
-                    />
-                    <input
-                      type="text"
-                      id="gist-manual-id"
-                      placeholder="Gist ID (leave blank to create new)"
-                      class="w-full h-[var(--ctrl-md)] px-2.5 text-xs bg-bg-editor rounded text-fg-primary placeholder:text-fg-muted focus:outline-none focus:ring-1 focus:ring-brand/60 font-mono"
-                    />
-                    <button
-                      type="button"
-                      id="gist-manual-connect-btn"
-                      class="btn btn--md btn--secondary self-start font-semibold"
-                    >
-                      Connect Manually
-                    </button>
-                  </div>
-                </div>
-
-                <!-- Logged In View: Connected Account & Controls -->
-                <div id="gist-logged-in-view" class="hidden flex-col space-y-2.5">
-                  <div
-                    class="flex items-center justify-between px-3 py-2 bg-bg-editor rounded text-xs"
-                  >
-                    <div class="flex items-center gap-2 min-w-0">
-                      <span class="w-2 h-2 rounded-full bg-green-500 shrink-0"></span>
-                      <span id="gist-account-username" class="font-medium text-fg-primary truncate"
-                        >Connected to GitHub</span
-                      >
-                    </div>
-                    <a
-                      id="gist-open-link"
-                      href="#"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      class="text-[11px] text-brand hover:underline flex items-center gap-1 cursor-pointer shrink-0"
-                    >
-                      View Gist ↗
-                    </a>
-                  </div>
-
-                  <!-- Action buttons -->
-                  <div class="flex flex-wrap items-center gap-2">
-                    <button type="button" id="gist-sync-now-btn" class="btn btn--md btn--primary">
-                      <span id="gist-sync-now-text">Sync Now</span>
-                    </button>
-                    <button
-                      type="button"
-                      id="gist-pull-btn"
-                      class="btn btn--md btn--secondary"
-                      title="Pull latest data from Gist and merge with local"
-                    >
-                      <span>Pull</span>
-                    </button>
-                    <button
-                      type="button"
-                      id="gist-unlink-btn"
-                      class="btn btn--md btn--ghost-danger ml-auto"
-                      title="Disconnect and sign out of GitHub Gist sync"
-                    >
-                      <span>Disconnect</span>
-                    </button>
-                  </div>
-
-                  <!-- Auto-sync toggle checkbox -->
-                  <label class="flex items-center gap-2 text-xs cursor-pointer select-none">
-                    <input
-                      type="checkbox"
-                      id="gist-autosync-toggle"
-                      class="rounded border-border-default text-brand focus:ring-0 focus:outline-none cursor-pointer"
-                    />
-                    <span>Auto-sync changes on save, completion, and settings change</span>
-                  </label>
-                </div>
-
-                <!-- Feedback / Status message container -->
-                <div id="gist-status-msg" class="hidden text-xs rounded p-2"></div>
               </div>
 
               <!-- Backup & Restore Section -->
