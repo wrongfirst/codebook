@@ -167,6 +167,7 @@ export interface LastCompletedInfo {
 export interface UserSettings {
   version: number;
   vimMode: boolean;
+  cloudSyncEnabled?: boolean;
   preferredLanguage?: string;
   chatSettings: ChatSettings;
   gistAuth: GistAuthSettings;
@@ -223,10 +224,12 @@ export interface ChatSlice {
 
 export interface SettingsSlice {
   chatSettings: ChatSettings;
+  cloudSyncEnabled: boolean;
   preferredLanguage?: string;
   lastVisited?: LastVisitedInfo;
   lastCompleted?: LastCompletedInfo;
   setChatSettings: (settings: Partial<ChatSettings>) => void;
+  setCloudSyncEnabled: (enabled: boolean) => void;
   setPreferredLanguage: (langId: string) => void;
   setLastVisited: (info: LastVisitedInfo) => void;
   setLastCompleted: (info: LastCompletedInfo) => void;

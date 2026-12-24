@@ -53,6 +53,7 @@ function syncChatSettings(current: ChatSettings, newSettings: Partial<ChatSettin
 
 export const createSettingsSlice: StateCreator<AppState, [], [], SettingsSlice> = (set, get) => ({
   chatSettings: defaultChatSettings,
+  cloudSyncEnabled: true,
   preferredLanguage: undefined,
   lastVisited: undefined,
   lastCompleted: undefined,
@@ -62,6 +63,10 @@ export const createSettingsSlice: StateCreator<AppState, [], [], SettingsSlice> 
     const current = get().chatSettings;
     set({ chatSettings: syncChatSettings(current, newSettings) });
     scheduleAutoPush(get().gistSyncSettings);
+  },
+
+  setCloudSyncEnabled: (enabled: boolean) => {
+    set({ cloudSyncEnabled: enabled });
   },
 
   setPreferredLanguage: (langId: string) => {

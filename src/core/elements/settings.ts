@@ -23,14 +23,12 @@ export const settingsElements = {
     get chatManagedSection() {
       return byId("chat-managed-section");
     },
-    get endpointSection() {
-      return byId("chat-endpoint-section");
+    // Account Cloud Sync (Pro)
+    get cloudSyncSection() {
+      return byId("cloud-sync-section");
     },
-    get refreshModelsBtn() {
-      return byId<HTMLButtonElement>("refresh-models-btn");
-    },
-    get chatModelContainer() {
-      return byId("chat-model-container");
+    get cloudSyncToggle() {
+      return byId<HTMLInputElement>("cloud-sync-toggle");
     },
     // Gist Sync
     get gistSyncBadge() {

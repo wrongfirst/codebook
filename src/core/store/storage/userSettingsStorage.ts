@@ -1,5 +1,5 @@
 // src/core/store/storage/userSettingsStorage.ts
-import { encryptSecret } from '../../crypto';
+import { encryptSecret } from "../../crypto";
 import {
   ChatEndpoint,
   ChatSettings,
@@ -9,9 +9,9 @@ import {
   UserSettings,
   defaultChatSettings,
   defaultGistAuthSettings,
-} from '../../types';
+} from "../../types";
 
-export const USER_SETTINGS_KEY = 'user_settings';
+export const USER_SETTINGS_KEY = "user_settings";
 export const USER_SETTINGS_VERSION = 1;
 
 let userSettingsWriteQueue: Promise<void> = Promise.resolve();
@@ -19,7 +19,7 @@ let userSettingsWritesSuppressed = false;
 let suppressStoreSyncDepth = 0;
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
-  return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
+  return Boolean(value) && typeof value === "object" && !Array.isArray(value);
 }
 
 function sanitizeChatSettingsFromRaw(raw: unknown): ChatSettings | undefined {
@@ -29,28 +29,26 @@ function sanitizeChatSettingsFromRaw(raw: unknown): ChatSettings | undefined {
     ? raw.endpoints
         .filter((ep): ep is Record<string, unknown> => isPlainObject(ep))
         .map((ep) => ({
-          id: typeof ep.id === 'string' && ep.id ? ep.id : 'default-endpoint',
-          ...(typeof ep.name === 'string' ? { name: ep.name } : {}),
-          baseUrl: typeof ep.baseUrl === 'string' ? ep.baseUrl : '',
-          apiKey: typeof ep.apiKey === 'string' ? ep.apiKey : '',
-          model: typeof ep.model === 'string' ? ep.model : '',
+          id: typeof ep.id === "string" && ep.id ? ep.id : "default-endpoint",
+          ...(typeof ep.name === "string" ? { name: ep.name } : {}),
+          baseUrl: typeof ep.baseUrl === "string" ? ep.baseUrl : "",
+          apiKey: typeof ep.apiKey === "string" ? ep.apiKey : "",
+          model: typeof ep.model === "string" ? ep.model : "",
         }))
     : defaultChatSettings.endpoints.map((ep) => ({ ...ep }));
 
   const safeEndpoints =
-    endpoints.length > 0
-      ? endpoints
-      : defaultChatSettings.endpoints.map((ep) => ({ ...ep }));
+    endpoints.length > 0 ? endpoints : defaultChatSettings.endpoints.map((ep) => ({ ...ep }));
 
   return {
-    enabled: typeof raw.enabled === 'boolean' ? raw.enabled : defaultChatSettings.enabled,
-    baseUrl: typeof raw.baseUrl === 'string' ? raw.baseUrl : defaultChatSettings.baseUrl,
-    apiKey: typeof raw.apiKey === 'string' ? raw.apiKey : defaultChatSettings.apiKey,
-    model: typeof raw.model === 'string' ? raw.model : defaultChatSettings.model,
+    enabled: typeof raw.enabled === "boolean" ? raw.enabled : defaultChatSettings.enabled,
+    baseUrl: typeof raw.baseUrl === "string" ? raw.baseUrl : defaultChatSettings.baseUrl,
+    apiKey: typeof raw.apiKey === "string" ? raw.apiKey : defaultChatSettings.apiKey,
+    model: typeof raw.model === "string" ? raw.model : defaultChatSettings.model,
     selectedEndpointId:
-      typeof raw.selectedEndpointId === 'string' && raw.selectedEndpointId
+      typeof raw.selectedEndpointId === "string" && raw.selectedEndpointId
         ? raw.selectedEndpointId
-        : safeEndpoints[0]?.id || 'default-endpoint',
+        : safeEndpoints[0]?.id || "default-endpoint",
     endpoints: safeEndpoints,
   };
 }
@@ -58,48 +56,49 @@ function sanitizeChatSettingsFromRaw(raw: unknown): ChatSettings | undefined {
 function sanitizeGistAuthFromRaw(raw: unknown): GistAuthSettings | undefined {
   if (!isPlainObject(raw)) return undefined;
   return {
-    enabled: typeof raw.enabled === 'boolean' ? raw.enabled : defaultGistAuthSettings.enabled,
-    token: typeof raw.token === 'string' ? raw.token.trim() : defaultGistAuthSettings.token,
-    autoSync: typeof raw.autoSync === 'boolean' ? raw.autoSync : defaultGistAuthSettings.autoSync,
+    enabled: typeof raw.enabled === "boolean" ? raw.enabled : defaultGistAuthSettings.enabled,
+    token: typeof raw.token === "string" ? raw.token.trim() : defaultGistAuthSettings.token,
+    autoSync: typeof raw.autoSync === "boolean" ? raw.autoSync : defaultGistAuthSettings.autoSync,
   };
 }
 
 function sanitizeLastVisitedFromRaw(raw: unknown): LastVisitedInfo | undefined {
   if (!isPlainObject(raw)) return undefined;
-  if (typeof raw.siteSlug !== 'string' || !raw.siteSlug.trim()) return undefined;
+  if (typeof raw.siteSlug !== "string" || !raw.siteSlug.trim()) return undefined;
   return {
     siteSlug: raw.siteSlug.trim(),
     siteTitle:
-      typeof raw.siteTitle === 'string' && raw.siteTitle.trim()
+      typeof raw.siteTitle === "string" && raw.siteTitle.trim()
         ? raw.siteTitle.trim()
         : raw.siteSlug.trim(),
-    lessonSlug: typeof raw.lessonSlug === 'string' ? raw.lessonSlug.trim() : '',
-    lessonTitle: typeof raw.lessonTitle === 'string' ? raw.lessonTitle.trim() : '',
-    updatedAt: typeof raw.updatedAt === 'number' && Number.isFinite(raw.updatedAt) ? raw.updatedAt : 0,
+    lessonSlug: typeof raw.lessonSlug === "string" ? raw.lessonSlug.trim() : "",
+    lessonTitle: typeof raw.lessonTitle === "string" ? raw.lessonTitle.trim() : "",
+    updatedAt:
+      typeof raw.updatedAt === "number" && Number.isFinite(raw.updatedAt) ? raw.updatedAt : 0,
   };
 }
 
 function sanitizeLastCompletedFromRaw(raw: unknown): LastCompletedInfo | undefined {
   if (!isPlainObject(raw)) return undefined;
-  if (typeof raw.siteSlug !== 'string' || !raw.siteSlug.trim()) return undefined;
+  if (typeof raw.siteSlug !== "string" || !raw.siteSlug.trim()) return undefined;
   return {
     siteSlug: raw.siteSlug.trim(),
     siteTitle:
-      typeof raw.siteTitle === 'string' && raw.siteTitle.trim()
+      typeof raw.siteTitle === "string" && raw.siteTitle.trim()
         ? raw.siteTitle.trim()
         : raw.siteSlug.trim(),
-    lessonSlug: typeof raw.lessonSlug === 'string' ? raw.lessonSlug.trim() : '',
-    lessonTitle: typeof raw.lessonTitle === 'string' ? raw.lessonTitle.trim() : '',
+    lessonSlug: typeof raw.lessonSlug === "string" ? raw.lessonSlug.trim() : "",
+    lessonTitle: typeof raw.lessonTitle === "string" ? raw.lessonTitle.trim() : "",
     nextLessonSlug:
-      typeof raw.nextLessonSlug === 'string' && raw.nextLessonSlug.trim()
+      typeof raw.nextLessonSlug === "string" && raw.nextLessonSlug.trim()
         ? raw.nextLessonSlug.trim()
         : null,
     nextLessonTitle:
-      typeof raw.nextLessonTitle === 'string' && raw.nextLessonTitle.trim()
+      typeof raw.nextLessonTitle === "string" && raw.nextLessonTitle.trim()
         ? raw.nextLessonTitle.trim()
         : null,
     completedAt:
-      typeof raw.completedAt === 'number' && Number.isFinite(raw.completedAt) ? raw.completedAt : 0,
+      typeof raw.completedAt === "number" && Number.isFinite(raw.completedAt) ? raw.completedAt : 0,
   };
 }
 
@@ -112,7 +111,7 @@ function hasMeaningfulChatConfig(cs: ChatSettings): boolean {
       Boolean(ep.name?.trim()) ||
       Boolean(ep.baseUrl.trim()) ||
       Boolean(ep.apiKey.trim()) ||
-      Boolean(ep.model.trim())
+      Boolean(ep.model.trim()),
   );
 }
 
@@ -122,13 +121,13 @@ function hasMeaningfulGistAuth(auth: GistAuthSettings): boolean {
 
 function clonePatch(patch: Partial<UserSettings>): Partial<UserSettings> {
   const cloned: Partial<UserSettings> = {};
-  if (typeof patch.version === 'number') {
+  if (typeof patch.version === "number") {
     cloned.version = patch.version;
   }
-  if (typeof patch.vimMode === 'boolean') {
+  if (typeof patch.vimMode === "boolean") {
     cloned.vimMode = patch.vimMode;
   }
-  if (typeof patch.preferredLanguage === 'string' && patch.preferredLanguage.trim()) {
+  if (typeof patch.preferredLanguage === "string" && patch.preferredLanguage.trim()) {
     cloned.preferredLanguage = patch.preferredLanguage.trim();
   }
   if (patch.chatSettings) {
@@ -156,8 +155,8 @@ function clonePatch(patch: Partial<UserSettings>): Partial<UserSettings> {
 }
 
 async function encryptIfNeeded(secret: string): Promise<string> {
-  if (!secret) return '';
-  if (secret.startsWith('enc:v1:')) return secret;
+  if (!secret) return "";
+  if (secret.startsWith("enc:v1:")) return secret;
   return encryptSecret(secret);
 }
 
@@ -165,7 +164,7 @@ async function encryptIfNeeded(secret: string): Promise<string> {
  * Reads the raw parsed JSON object from shared `user_settings` without stripping unknown keys.
  */
 export function readRawUserSettings(): Record<string, unknown> {
-  if (typeof window === 'undefined' || typeof localStorage === 'undefined') {
+  if (typeof window === "undefined" || typeof localStorage === "undefined") {
     return {};
   }
   try {
@@ -187,13 +186,16 @@ export function readUserSettings(): Partial<UserSettings> {
   const raw = readRawUserSettings();
   const result: Partial<UserSettings> = {};
 
-  if (typeof raw.version === 'number') {
+  if (typeof raw.version === "number") {
     result.version = raw.version;
   }
-  if (typeof raw.vimMode === 'boolean') {
+  if (typeof raw.vimMode === "boolean") {
     result.vimMode = raw.vimMode;
   }
-  if (typeof raw.preferredLanguage === 'string' && raw.preferredLanguage.trim()) {
+  if (typeof raw.cloudSyncEnabled === "boolean") {
+    result.cloudSyncEnabled = raw.cloudSyncEnabled;
+  }
+  if (typeof raw.preferredLanguage === "string" && raw.preferredLanguage.trim()) {
     result.preferredLanguage = raw.preferredLanguage.trim();
   }
   const chatSettings = sanitizeChatSettingsFromRaw(raw.chatSettings);
@@ -217,7 +219,7 @@ export function readUserSettings(): Partial<UserSettings> {
 }
 
 async function processUserSettingsPatch(patch: Partial<UserSettings>): Promise<void> {
-  if (userSettingsWritesSuppressed || typeof localStorage === 'undefined') return;
+  if (userSettingsWritesSuppressed || typeof localStorage === "undefined") return;
 
   try {
     const encryptedPatch: Record<string, unknown> = { ...patch };
@@ -225,12 +227,12 @@ async function processUserSettingsPatch(patch: Partial<UserSettings>): Promise<v
     if (patch.chatSettings) {
       const cs: ChatSettings = {
         ...patch.chatSettings,
-        apiKey: await encryptIfNeeded(patch.chatSettings.apiKey || ''),
+        apiKey: await encryptIfNeeded(patch.chatSettings.apiKey || ""),
         endpoints: await Promise.all(
           (patch.chatSettings.endpoints || []).map(async (ep) => ({
             ...ep,
-            apiKey: await encryptIfNeeded(ep.apiKey || ''),
-          }))
+            apiKey: await encryptIfNeeded(ep.apiKey || ""),
+          })),
         ),
       };
       encryptedPatch.chatSettings = cs;
@@ -239,7 +241,7 @@ async function processUserSettingsPatch(patch: Partial<UserSettings>): Promise<v
     if (patch.gistAuth) {
       const ga: GistAuthSettings = {
         ...patch.gistAuth,
-        token: await encryptIfNeeded(patch.gistAuth.token || ''),
+        token: await encryptIfNeeded(patch.gistAuth.token || ""),
       };
       encryptedPatch.gistAuth = ga;
     }
@@ -250,7 +252,7 @@ async function processUserSettingsPatch(patch: Partial<UserSettings>): Promise<v
     // written by newer canary instances are never clobbered.
     const existingRaw = readRawUserSettings();
     const existingVersion =
-      typeof existingRaw.version === 'number' && Number.isFinite(existingRaw.version)
+      typeof existingRaw.version === "number" && Number.isFinite(existingRaw.version)
         ? existingRaw.version
         : 0;
 
@@ -286,11 +288,11 @@ async function processUserSettingsPatch(patch: Partial<UserSettings>): Promise<v
       merged.lastCompleted = {
         ...nextCompleted,
         nextLessonSlug:
-          typeof nextCompleted.nextLessonSlug === 'string' && nextCompleted.nextLessonSlug.trim()
+          typeof nextCompleted.nextLessonSlug === "string" && nextCompleted.nextLessonSlug.trim()
             ? nextCompleted.nextLessonSlug.trim()
             : null,
         nextLessonTitle:
-          typeof nextCompleted.nextLessonTitle === 'string' && nextCompleted.nextLessonTitle.trim()
+          typeof nextCompleted.nextLessonTitle === "string" && nextCompleted.nextLessonTitle.trim()
             ? nextCompleted.nextLessonTitle.trim()
             : null,
       };
@@ -298,7 +300,7 @@ async function processUserSettingsPatch(patch: Partial<UserSettings>): Promise<v
 
     localStorage.setItem(USER_SETTINGS_KEY, JSON.stringify(merged));
   } catch (err) {
-    console.warn('[user_settings] Failed to persist shared user settings:', err);
+    console.warn("[user_settings] Failed to persist shared user settings:", err);
   }
 }
 
@@ -314,7 +316,7 @@ export function writeUserSettingsPatch(patch: Partial<UserSettings>): void {
   userSettingsWriteQueue = userSettingsWriteQueue
     .then(() => processUserSettingsPatch(cloned))
     .catch((err) => {
-      console.warn('[user_settings] Error during queued write:', err);
+      console.warn("[user_settings] Error during queued write:", err);
     });
 }
 
@@ -326,7 +328,7 @@ export function writeUserSettingsPatch(patch: Partial<UserSettings>): void {
  * Returns the effective `Partial<UserSettings>` synchronously for immediate store hydration.
  */
 export function migrateLegacySettingsToUserSettings(
-  legacyState: Record<string, unknown> | undefined
+  legacyState: Record<string, unknown> | undefined,
 ): Partial<UserSettings> {
   const existingRaw = readRawUserSettings();
   const currentSettings = readUserSettings();
@@ -380,7 +382,7 @@ export function clearLastCompletedForSite(siteSlug: string): void {
 
   userSettingsWriteQueue = userSettingsWriteQueue
     .then(() => {
-      if (userSettingsWritesSuppressed || typeof localStorage === 'undefined') return;
+      if (userSettingsWritesSuppressed || typeof localStorage === "undefined") return;
       try {
         const existingRaw = readRawUserSettings();
         if (
@@ -393,11 +395,11 @@ export function clearLastCompletedForSite(siteSlug: string): void {
         delete merged.lastCompleted;
         localStorage.setItem(USER_SETTINGS_KEY, JSON.stringify(merged));
       } catch (err) {
-        console.warn('[user_settings] Failed to clear lastCompleted:', err);
+        console.warn("[user_settings] Failed to clear lastCompleted:", err);
       }
     })
     .catch((err) => {
-      console.warn('[user_settings] Error during queued clear:', err);
+      console.warn("[user_settings] Error during queued clear:", err);
     });
 }
 
@@ -408,7 +410,7 @@ export function clearLastCompletedForSite(siteSlug: string): void {
 export function clearUserSettingsStorage(): void {
   userSettingsWritesSuppressed = true;
   try {
-    if (typeof localStorage !== 'undefined') {
+    if (typeof localStorage !== "undefined") {
       localStorage.removeItem(USER_SETTINGS_KEY);
     }
   } catch {
