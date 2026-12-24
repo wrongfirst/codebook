@@ -67,17 +67,45 @@ chat.post("/", async (c) => {
 
   try {
     const model = c.env.AI_MODEL || "@cf/openai/gpt-oss-120b";
-    const gatewayOptions = c.env.CF_AI_GATEWAY
-      ? { gateway: { id: c.env.CF_AI_GATEWAY } }
-      : undefined;
-    const aiStream: ReadableStream = await ai.run(
-      model,
-      {
-        messages: body.messages,
-        stream: true,
-      },
-      gatewayOptions,
-    );
+    let aiStream: ReadableStream;
+
+    if (c.env.CF_AI_GATEWAY && !model.startsWith("@cf/")) {
+      const gatewayRes: Response = await ai.gateway(c.env.CF_AI_GATEWAY).run({
+        provider: "compat",
+        endpoint: "chat/completions",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        query: {
+          model,
+          messages: body.messages,
+          stream: true,
+        },
+      });
+
+      if (!gatewayRes.ok || !gatewayRes.body) {
+        const errText = await gatewayRes.text().catch(() => "");
+        console.error("[AI Gateway Error]:", gatewayRes.status, errText);
+        return c.json(
+          { error: errText || `AI Gateway request failed (${gatewayRes.status})` },
+          500,
+        );
+      }
+
+      aiStream = gatewayRes.body;
+    } else {
+      const gatewayOptions = c.env.CF_AI_GATEWAY
+        ? { gateway: { id: c.env.CF_AI_GATEWAY } }
+        : undefined;
+      aiStream = await ai.run(
+        model,
+        {
+          messages: body.messages,
+          stream: true,
+        },
+        gatewayOptions,
+      );
+    }
 
     const encoder = new TextEncoder();
     const decoder = new TextDecoder();
