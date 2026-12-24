@@ -66,11 +66,18 @@ chat.post("/", async (c) => {
   }
 
   try {
-    const aiStream: ReadableStream = await ai.run("@cf/openai/gpt-oss-120b", {
-      messages: body.messages,
-      stream: true,
-      gateway: (c.env as any).CF_AI_GATEWAY ? { id: (c.env as any).CF_AI_GATEWAY } : undefined,
-    });
+    const model = c.env.AI_MODEL || "@cf/openai/gpt-oss-120b";
+    const gatewayOptions = c.env.CF_AI_GATEWAY
+      ? { gateway: { id: c.env.CF_AI_GATEWAY } }
+      : undefined;
+    const aiStream: ReadableStream = await ai.run(
+      model,
+      {
+        messages: body.messages,
+        stream: true,
+      },
+      gatewayOptions,
+    );
 
     const encoder = new TextEncoder();
     const decoder = new TextDecoder();

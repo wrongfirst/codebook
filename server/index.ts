@@ -17,6 +17,7 @@ export interface Env {
   PADDLE_PRICE_ID?: string;
   PADDLE_ENV?: string;
   CF_AI_GATEWAY?: string;
+  AI_MODEL?: string;
   TURNSTILE_SECRET_KEY?: string;
   TURNSTILE_HOSTNAMES?: string;
   RUNNER_TUNNEL_URL?: string;
