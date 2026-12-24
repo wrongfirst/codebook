@@ -66,7 +66,7 @@ chat.post("/", async (c) => {
   }
 
   try {
-    const aiStream: ReadableStream = await ai.run("@cf/qwen/qwen2.5-coder-32b-instruct", {
+    const aiStream: ReadableStream = await ai.run("@cf/openai/gpt-oss-120b", {
       messages: body.messages,
       stream: true,
       gateway: (c.env as any).CF_AI_GATEWAY ? { id: (c.env as any).CF_AI_GATEWAY } : undefined,
