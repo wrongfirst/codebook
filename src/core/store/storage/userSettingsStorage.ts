@@ -1,7 +1,6 @@
 // src/core/store/storage/userSettingsStorage.ts
 import { encryptSecret } from "../../crypto";
 import {
-  ChatEndpoint,
   ChatSettings,
   GistAuthSettings,
   LastCompletedInfo,
@@ -25,31 +24,8 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
 function sanitizeChatSettingsFromRaw(raw: unknown): ChatSettings | undefined {
   if (!isPlainObject(raw)) return undefined;
 
-  const endpoints: ChatEndpoint[] = Array.isArray(raw.endpoints)
-    ? raw.endpoints
-        .filter((ep): ep is Record<string, unknown> => isPlainObject(ep))
-        .map((ep) => ({
-          id: typeof ep.id === "string" && ep.id ? ep.id : "default-endpoint",
-          ...(typeof ep.name === "string" ? { name: ep.name } : {}),
-          baseUrl: typeof ep.baseUrl === "string" ? ep.baseUrl : "",
-          apiKey: typeof ep.apiKey === "string" ? ep.apiKey : "",
-          model: typeof ep.model === "string" ? ep.model : "",
-        }))
-    : defaultChatSettings.endpoints.map((ep) => ({ ...ep }));
-
-  const safeEndpoints =
-    endpoints.length > 0 ? endpoints : defaultChatSettings.endpoints.map((ep) => ({ ...ep }));
-
   return {
     enabled: typeof raw.enabled === "boolean" ? raw.enabled : defaultChatSettings.enabled,
-    baseUrl: typeof raw.baseUrl === "string" ? raw.baseUrl : defaultChatSettings.baseUrl,
-    apiKey: typeof raw.apiKey === "string" ? raw.apiKey : defaultChatSettings.apiKey,
-    model: typeof raw.model === "string" ? raw.model : defaultChatSettings.model,
-    selectedEndpointId:
-      typeof raw.selectedEndpointId === "string" && raw.selectedEndpointId
-        ? raw.selectedEndpointId
-        : safeEndpoints[0]?.id || "default-endpoint",
-    endpoints: safeEndpoints,
   };
 }
 
@@ -103,16 +79,7 @@ function sanitizeLastCompletedFromRaw(raw: unknown): LastCompletedInfo | undefin
 }
 
 function hasMeaningfulChatConfig(cs: ChatSettings): boolean {
-  if (cs.enabled || cs.baseUrl.trim() || cs.apiKey.trim() || cs.model.trim()) {
-    return true;
-  }
-  return cs.endpoints.some(
-    (ep) =>
-      Boolean(ep.name?.trim()) ||
-      Boolean(ep.baseUrl.trim()) ||
-      Boolean(ep.apiKey.trim()) ||
-      Boolean(ep.model.trim()),
-  );
+  return Boolean(cs.enabled);
 }
 
 function hasMeaningfulGistAuth(auth: GistAuthSettings): boolean {
@@ -127,16 +94,14 @@ function clonePatch(patch: Partial<UserSettings>): Partial<UserSettings> {
   if (typeof patch.vimMode === "boolean") {
     cloned.vimMode = patch.vimMode;
   }
+  if (typeof patch.cloudSyncEnabled === "boolean") {
+    cloned.cloudSyncEnabled = patch.cloudSyncEnabled;
+  }
   if (typeof patch.preferredLanguage === "string" && patch.preferredLanguage.trim()) {
     cloned.preferredLanguage = patch.preferredLanguage.trim();
   }
   if (patch.chatSettings) {
-    cloned.chatSettings = {
-      ...patch.chatSettings,
-      endpoints: Array.isArray(patch.chatSettings.endpoints)
-        ? patch.chatSettings.endpoints.map((ep) => ({ ...ep }))
-        : [],
-    };
+    cloned.chatSettings = { enabled: !!patch.chatSettings.enabled };
   }
   if (patch.gistAuth) {
     cloned.gistAuth = { ...patch.gistAuth };
@@ -225,17 +190,7 @@ async function processUserSettingsPatch(patch: Partial<UserSettings>): Promise<v
     const encryptedPatch: Record<string, unknown> = { ...patch };
 
     if (patch.chatSettings) {
-      const cs: ChatSettings = {
-        ...patch.chatSettings,
-        apiKey: await encryptIfNeeded(patch.chatSettings.apiKey || ""),
-        endpoints: await Promise.all(
-          (patch.chatSettings.endpoints || []).map(async (ep) => ({
-            ...ep,
-            apiKey: await encryptIfNeeded(ep.apiKey || ""),
-          })),
-        ),
-      };
-      encryptedPatch.chatSettings = cs;
+      encryptedPatch.chatSettings = { enabled: !!patch.chatSettings.enabled };
     }
 
     if (patch.gistAuth) {

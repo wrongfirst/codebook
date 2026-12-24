@@ -16,26 +16,9 @@ export async function exportSettings(
 
   // Clone chat settings
   const rawChat = state.chatSettings || defaultChatSettings;
-  let chatSettings: ChatSettings = {
-    ...rawChat,
-    endpoints: (rawChat.endpoints || []).map((ep) => ({ ...ep })),
+  const chatSettings: ChatSettings = {
+    enabled: !!rawChat.enabled,
   };
-
-  if (!includeKeys) {
-    chatSettings.apiKey = "";
-    chatSettings.endpoints = chatSettings.endpoints.map((ep) => ({
-      ...ep,
-      apiKey: "",
-    }));
-  } else {
-    chatSettings.apiKey = await decryptSecret(chatSettings.apiKey || "");
-    chatSettings.endpoints = await Promise.all(
-      chatSettings.endpoints.map(async (ep) => ({
-        ...ep,
-        apiKey: await decryptSecret(ep.apiKey || ""),
-      })),
-    );
-  }
 
   // Clone Gist sync settings
   const rawSync = state.gistSyncSettings || defaultGistSyncSettings;
@@ -88,26 +71,8 @@ export function sanitizeSettings(raw: unknown, current: AppState): Partial<AppSt
   let restoredChatSettings = current.chatSettings || defaultChatSettings;
   if (payload.chatSettings && typeof payload.chatSettings === "object") {
     const rawCs = payload.chatSettings;
-    const endpoints = Array.isArray(rawCs.endpoints)
-      ? rawCs.endpoints.map((ep: any) => ({
-          id: String(ep.id || "default-endpoint"),
-          name: ep.name ? String(ep.name) : undefined,
-          baseUrl: String(ep.baseUrl || ""),
-          apiKey: String(ep.apiKey || ""),
-          model: String(ep.model || ""),
-        }))
-      : defaultChatSettings.endpoints;
-
     restoredChatSettings = {
       enabled: typeof rawCs.enabled === "boolean" ? rawCs.enabled : defaultChatSettings.enabled,
-      baseUrl: typeof rawCs.baseUrl === "string" ? rawCs.baseUrl : defaultChatSettings.baseUrl,
-      apiKey: typeof rawCs.apiKey === "string" ? rawCs.apiKey : defaultChatSettings.apiKey,
-      model: typeof rawCs.model === "string" ? rawCs.model : defaultChatSettings.model,
-      selectedEndpointId:
-        typeof rawCs.selectedEndpointId === "string"
-          ? rawCs.selectedEndpointId
-          : endpoints[0]?.id || "default-endpoint",
-      endpoints,
     };
   }
 
@@ -153,44 +118,9 @@ export function mergeSettings(local: AppState, remote: SettingsPayload | any): P
   const localChat = local.chatSettings || defaultChatSettings;
   const remoteChat = remote.chatSettings || defaultChatSettings;
 
-  const isRemoteChatConfigured = Boolean(
-    remoteChat.enabled ||
-    remoteChat.baseUrl?.trim() ||
-    remoteChat.model?.trim() ||
-    (Array.isArray(remoteChat.endpoints) &&
-      remoteChat.endpoints.some(
-        (ep: any) => ep?.baseUrl?.trim() || ep?.model?.trim() || ep?.name?.trim(),
-      )),
-  );
-  const isLocalChatConfigured = Boolean(
-    localChat.enabled ||
-    localChat.baseUrl?.trim() ||
-    localChat.model?.trim() ||
-    (Array.isArray(localChat.endpoints) &&
-      localChat.endpoints.some(
-        (ep) => ep?.baseUrl?.trim() || ep?.model?.trim() || ep?.name?.trim(),
-      )),
-  );
-
-  let mergedChatSettings: ChatSettings;
-  if (!isRemoteChatConfigured && isLocalChatConfigured) {
-    mergedChatSettings = localChat;
-  } else {
-    // Preserve local API keys if remote keys are empty/stripped
-    const mergedEndpoints = (remoteChat.endpoints || []).map((remEp: any) => {
-      const matchingLocal = localChat.endpoints?.find((locEp) => locEp.id === remEp.id);
-      return {
-        ...remEp,
-        apiKey: remEp.apiKey || matchingLocal?.apiKey || "",
-      };
-    });
-
-    mergedChatSettings = {
-      ...remoteChat,
-      apiKey: remoteChat.apiKey || localChat.apiKey || "",
-      endpoints: mergedEndpoints.length > 0 ? mergedEndpoints : localChat.endpoints,
-    };
-  }
+  const mergedChatSettings: ChatSettings = {
+    enabled: typeof remoteChat.enabled === "boolean" ? remoteChat.enabled : localChat.enabled,
+  };
 
   const localSync = local.gistSyncSettings || defaultGistSyncSettings;
   const remoteSync = remote.gistSyncSettings || defaultGistSyncSettings;

@@ -41,9 +41,6 @@ export const settingsElements = {
     get importBackupInput() {
       return byId<HTMLInputElement>("import-backup-input");
     },
-    get includeKeysCheckbox() {
-      return byId<HTMLInputElement>("backup-include-keys");
-    },
     get backupStatusMsg() {
       return byId("backup-status-msg");
     },

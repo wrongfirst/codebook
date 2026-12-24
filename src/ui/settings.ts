@@ -204,9 +204,8 @@ function showBackupStatus(message: string, isError: boolean = false) {
 async function handleExportBackup() {
   try {
     const state = store.getState();
-    const includeKeys = !!elements.settings.includeKeysCheckbox?.checked;
 
-    const dataStr = await buildManualExportPayload(state, { includeKeys });
+    const dataStr = await buildManualExportPayload(state, { includeKeys: false });
     downloadJsonFile(`${SITE_SLUG}-backup`, dataStr);
 
     showBackupStatus("Backup exported successfully.");

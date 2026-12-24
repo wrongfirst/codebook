@@ -1,7 +1,6 @@
 // src/core/store/storage/encryptedStorage.ts
-import { StateStorage } from 'zustand/middleware';
-import { encryptSecret } from '../../crypto';
-import { ChatEndpoint } from '../../types';
+import { StateStorage } from "zustand/middleware";
+import { encryptSecret } from "../../crypto";
 
 let writeQueue: Promise<void> = Promise.resolve();
 let writesSuppressed = false;
@@ -16,8 +15,8 @@ export function flushPersistedStorage(): Promise<void> {
 }
 
 async function encryptIfNeeded(secret: string): Promise<string> {
-  if (!secret) return '';
-  if (secret.startsWith('enc:v1:')) return secret;
+  if (!secret) return "";
+  if (secret.startsWith("enc:v1:")) return secret;
   return encryptSecret(secret);
 }
 
@@ -25,33 +24,14 @@ async function processWrite(name: string, value: string): Promise<void> {
   if (writesSuppressed) return;
   try {
     const parsed = JSON.parse(value);
-    const hasChatSettings = Boolean(parsed?.state?.chatSettings);
     const hasSyncSettings = Boolean(parsed?.state?.gistSyncSettings);
 
-    if (hasChatSettings || hasSyncSettings) {
-      if (hasChatSettings) {
-        const cs = { ...parsed.state.chatSettings };
-        if (cs.apiKey) {
-          cs.apiKey = await encryptIfNeeded(cs.apiKey);
-        }
-        if (Array.isArray(cs.endpoints)) {
-          cs.endpoints = await Promise.all(
-            cs.endpoints.map(async (ep: ChatEndpoint) => ({
-              ...ep,
-              apiKey: ep.apiKey ? await encryptIfNeeded(ep.apiKey) : '',
-            }))
-          );
-        }
-        parsed.state.chatSettings = cs;
+    if (hasSyncSettings) {
+      const ss = { ...parsed.state.gistSyncSettings };
+      if (ss.token) {
+        ss.token = await encryptIfNeeded(ss.token);
       }
-
-      if (hasSyncSettings) {
-        const ss = { ...parsed.state.gistSyncSettings };
-        if (ss.token) {
-          ss.token = await encryptIfNeeded(ss.token);
-        }
-        parsed.state.gistSyncSettings = ss;
-      }
+      parsed.state.gistSyncSettings = ss;
 
       if (writesSuppressed) return;
       localStorage.setItem(name, JSON.stringify(parsed));
@@ -81,7 +61,7 @@ export const syncStateStorage: StateStorage = {
     writeQueue = writeQueue
       .then(() => processWrite(name, value))
       .catch((err) => {
-        console.warn('[storage] Error during queued storage write:', err);
+        console.warn("[storage] Error during queued storage write:", err);
       });
   },
 
@@ -91,8 +71,7 @@ export const syncStateStorage: StateStorage = {
         localStorage.removeItem(name);
       })
       .catch((err) => {
-        console.warn('[storage] Error during queued storage removal:', err);
+        console.warn("[storage] Error during queued storage removal:", err);
       });
   },
 };
-

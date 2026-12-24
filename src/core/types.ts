@@ -78,40 +78,12 @@ export interface ChatConversation {
   unread?: boolean;
 }
 
-export interface ChatEndpoint {
-  id: string;
-  name?: string;
-  baseUrl: string;
-  apiKey: string;
-  model: string;
-}
-
 export interface ChatSettings {
   enabled: boolean;
-  baseUrl: string;
-  apiKey: string;
-  model: string;
-  selectedEndpointId: string;
-  endpoints: ChatEndpoint[];
-  useBYOK?: boolean;
 }
 
 export const defaultChatSettings: ChatSettings = {
   enabled: false,
-  baseUrl: "",
-  apiKey: "",
-  model: "",
-  selectedEndpointId: "default-endpoint",
-  useBYOK: false,
-  endpoints: [
-    {
-      id: "default-endpoint",
-      name: "",
-      baseUrl: "",
-      apiKey: "",
-      model: "",
-    },
-  ],
 };
 
 export interface GistAuthSettings {
