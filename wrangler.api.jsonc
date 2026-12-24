@@ -19,8 +19,7 @@
   },
   "vars": {
     "TURNSTILE_HOSTNAMES": "localhost,127.0.0.1",
-    "CF_AI_GATEWAY": "opencode",
-    "AI_MODEL": "custom-opencode/deepseek-v4.1-flash",
+    "AI_MODEL": "@cf/openai/gpt-oss-120b",
   },
   "env": {
     "staging": {
@@ -47,8 +46,7 @@
       "vars": {
         "PADDLE_ENV": "sandbox",
         "TURNSTILE_HOSTNAMES": "next.wrongfirst.dev",
-        "CF_AI_GATEWAY": "opencode",
-        "AI_MODEL": "custom-opencode/deepseek-v4.1-flash",
+        "AI_MODEL": "@cf/openai/gpt-oss-120b",
       },
     },
     "production": {
@@ -75,8 +73,7 @@
       "vars": {
         "PADDLE_ENV": "production",
         "TURNSTILE_HOSTNAMES": "wrongfirst.dev",
-        "CF_AI_GATEWAY": "opencode",
-        "AI_MODEL": "custom-opencode/deepseek-v4.1-flash",
+        "AI_MODEL": "@cf/openai/gpt-oss-120b",
       },
     },
   },
