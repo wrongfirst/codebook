@@ -183,9 +183,9 @@ describe("Managed Rubber Duck AI Seam", () => {
       const encoder = new TextEncoder();
       const stream = new ReadableStream({
         start(controller) {
-          controller.enqueue(
-            encoder.encode('data: {"choices":[{"delta":{"content":"From OpenCode"}}]}\n\n'),
-          );
+          // Split a single SSE JSON line across two chunks to verify line buffering
+          controller.enqueue(encoder.encode('data: {"choices":[{"delta":{"con'));
+          controller.enqueue(encoder.encode('tent":"From OpenCode"}}]}\n\n'));
           controller.enqueue(encoder.encode("data: [DONE]\n\n"));
           controller.close();
         },

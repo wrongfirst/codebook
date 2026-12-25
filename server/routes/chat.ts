@@ -124,40 +124,50 @@ chat.post("/", async (c) => {
 
     const encoder = new TextEncoder();
     const decoder = new TextDecoder();
+    let buffer = "";
+
+    const processLine = (
+      line: string,
+      controller: TransformStreamDefaultController<Uint8Array>,
+    ) => {
+      const trimmed = line.trim();
+      if (!trimmed || !trimmed.startsWith("data:")) return;
+
+      const dataStr = trimmed.slice(5).trim();
+      if (dataStr === "[DONE]") {
+        controller.enqueue(encoder.encode("data: [DONE]\n\n"));
+        return;
+      }
+
+      try {
+        const parsed = JSON.parse(dataStr);
+        const rawToken = parsed.response ?? parsed.choices?.[0]?.delta?.content;
+        if ((typeof rawToken === "string" && rawToken.length > 0) || typeof rawToken === "number") {
+          const openAiChunk = JSON.stringify({
+            choices: [{ delta: { content: String(rawToken) } }],
+          });
+          controller.enqueue(encoder.encode(`data: ${openAiChunk}\n\n`));
+        }
+      } catch {
+        // Passthrough if already valid or unparseable
+      }
+    };
 
     const transformStream = new TransformStream({
       transform(chunk, controller) {
-        const text = decoder.decode(chunk, { stream: true });
-        const lines = text.split("\n");
+        buffer += decoder.decode(chunk, { stream: true });
+        const lines = buffer.split("\n");
+        buffer = lines.pop() ?? "";
 
         for (const line of lines) {
-          const trimmed = line.trim();
-          if (!trimmed || !trimmed.startsWith("data:")) continue;
-
-          const dataStr = trimmed.slice(5).trim();
-          if (dataStr === "[DONE]") {
-            controller.enqueue(encoder.encode("data: [DONE]\n\n"));
-            continue;
-          }
-
-          try {
-            const parsed = JSON.parse(dataStr);
-            const rawToken = parsed.response ?? parsed.choices?.[0]?.delta?.content;
-            if (
-              (typeof rawToken === "string" && rawToken.length > 0) ||
-              typeof rawToken === "number"
-            ) {
-              const openAiChunk = JSON.stringify({
-                choices: [{ delta: { content: String(rawToken) } }],
-              });
-              controller.enqueue(encoder.encode(`data: ${openAiChunk}\n\n`));
-            }
-          } catch {
-            // Passthrough if already valid or unparseable
-          }
+          processLine(line, controller);
         }
       },
       flush(controller) {
+        buffer += decoder.decode();
+        if (buffer.trim()) {
+          processLine(buffer, controller);
+        }
         controller.enqueue(encoder.encode("data: [DONE]\n\n"));
       },
     });
