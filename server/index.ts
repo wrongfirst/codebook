@@ -16,7 +16,9 @@ export interface Env {
   PADDLE_CLIENT_TOKEN?: string;
   PADDLE_PRICE_ID?: string;
   PADDLE_ENV?: string;
+  CF_ACCOUNT_ID?: string;
   CF_AI_GATEWAY?: string;
+  CF_AIG_TOKEN?: string | { get(): Promise<string> };
   AI_MODEL?: string;
   TURNSTILE_SECRET_KEY?: string;
   TURNSTILE_HOSTNAMES?: string;

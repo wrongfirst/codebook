@@ -60,27 +60,37 @@ chat.post("/", async (c) => {
     .bind(user.id, dateKey)
     .run();
 
-  const ai = c.env.AI as any;
-  if (!ai) {
-    return c.json({ error: "Workers AI binding unavailable" }, 500);
-  }
-
   try {
     const model = c.env.AI_MODEL || "@cf/openai/gpt-oss-120b";
     let aiStream: ReadableStream;
 
     if (c.env.CF_AI_GATEWAY && !model.startsWith("@cf/")) {
-      const gatewayRes: Response = await ai.gateway(c.env.CF_AI_GATEWAY).run({
-        provider: "compat",
-        endpoint: "chat/completions",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        query: {
+      if (!c.env.CF_ACCOUNT_ID) {
+        return c.json({ error: "CF_ACCOUNT_ID is required for AI Gateway requests" }, 500);
+      }
+
+      const headers: Record<string, string> = {
+        "Content-Type": "application/json",
+      };
+      if (c.env.CF_AIG_TOKEN) {
+        const aigToken =
+          typeof c.env.CF_AIG_TOKEN === "string"
+            ? c.env.CF_AIG_TOKEN
+            : await c.env.CF_AIG_TOKEN.get();
+        if (aigToken) {
+          headers["cf-aig-authorization"] = `Bearer ${aigToken}`;
+        }
+      }
+
+      const gatewayUrl = `https://gateway.ai.cloudflare.com/v1/${c.env.CF_ACCOUNT_ID}/${c.env.CF_AI_GATEWAY}/compat/chat/completions`;
+      const gatewayRes: Response = await fetch(gatewayUrl, {
+        method: "POST",
+        headers,
+        body: JSON.stringify({
           model,
           messages: body.messages,
           stream: true,
-        },
+        }),
       });
 
       if (!gatewayRes.ok || !gatewayRes.body) {
@@ -94,6 +104,11 @@ chat.post("/", async (c) => {
 
       aiStream = gatewayRes.body;
     } else {
+      const ai = c.env.AI as any;
+      if (!ai) {
+        return c.json({ error: "Workers AI binding unavailable" }, 500);
+      }
+
       const gatewayOptions = c.env.CF_AI_GATEWAY
         ? { gateway: { id: c.env.CF_AI_GATEWAY } }
         : undefined;

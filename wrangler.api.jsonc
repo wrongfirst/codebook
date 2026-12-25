@@ -46,7 +46,9 @@
       "vars": {
         "PADDLE_ENV": "sandbox",
         "TURNSTILE_HOSTNAMES": "next.wrongfirst.dev",
-        "AI_MODEL": "@cf/openai/gpt-oss-120b",
+        "CF_ACCOUNT_ID": "3519a01b37f2fd8a3837212fb89c1073",
+        "CF_AI_GATEWAY": "opencode",
+        "AI_MODEL": "custom-opencode/gpt-6-luna",
       },
     },
     "production": {

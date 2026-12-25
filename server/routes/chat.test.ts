@@ -158,4 +158,78 @@ describe("Managed Rubber Duck AI Seam", () => {
     const body = (await res.json()) as any;
     expect(body.error).toContain("Daily AI limit reached");
   });
+
+  it("POST /api/chat routes non-@cf models through AI Gateway compat URL with CF_AIG_TOKEN", async () => {
+    const userId = "usr_pro_gw";
+    const now = Date.now();
+    await db
+      .prepare("INSERT INTO users (id, email, tier, created_at, updated_at) VALUES (?, ?, ?, ?, ?)")
+      .bind(userId, "pro_gw@example.com", "pro", now, now)
+      .run();
+
+    const sessionId = "sess_pro_gw";
+    await db
+      .prepare("INSERT INTO sessions (id, user_id, expires_at) VALUES (?, ?, ?)")
+      .bind(sessionId, userId, now + 100000)
+      .run();
+
+    let capturedUrl: string | undefined;
+    let capturedInit: RequestInit | undefined;
+    const originalFetch = globalThis.fetch;
+
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      capturedUrl = String(input);
+      capturedInit = init;
+      const encoder = new TextEncoder();
+      const stream = new ReadableStream({
+        start(controller) {
+          controller.enqueue(
+            encoder.encode('data: {"choices":[{"delta":{"content":"From OpenCode"}}]}\n\n'),
+          );
+          controller.enqueue(encoder.encode("data: [DONE]\n\n"));
+          controller.close();
+        },
+      });
+      return new Response(stream, { status: 200 });
+    }) as typeof fetch;
+
+    try {
+      const res = await app.request(
+        "/api/chat",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Cookie: `session=${sessionId}`,
+          },
+          body: JSON.stringify({ messages: [{ role: "user", content: "Hi" }] }),
+        },
+        {
+          DB: db,
+          CF_ACCOUNT_ID: "3519a01b37f2fd8a3837212fb89c1073",
+          CF_AI_GATEWAY: "opencode",
+          CF_AIG_TOKEN: "secret-aig-token",
+          AI_MODEL: "custom-opencode/gpt-6-luna",
+        },
+      );
+
+      expect(res.status).toBe(200);
+      const text = await res.text();
+      expect(text).toContain("From OpenCode");
+      expect(text).toContain("[DONE]");
+
+      expect(capturedUrl).toBe(
+        "https://gateway.ai.cloudflare.com/v1/3519a01b37f2fd8a3837212fb89c1073/opencode/compat/chat/completions",
+      );
+      expect(capturedInit?.method).toBe("POST");
+      const reqHeaders = capturedInit?.headers as Record<string, string>;
+      expect(reqHeaders["cf-aig-authorization"]).toBe("Bearer secret-aig-token");
+      expect(reqHeaders["Authorization"]).toBeUndefined();
+      const reqBody = JSON.parse(String(capturedInit?.body));
+      expect(reqBody.model).toBe("custom-opencode/gpt-6-luna");
+      expect(reqBody.stream).toBe(true);
+    } finally {
+      globalThis.fetch = originalFetch;
+    }
+  });
 });
