@@ -210,6 +210,7 @@ describe("Managed Rubber Duck AI Seam", () => {
           CF_AI_GATEWAY: "opencode",
           CF_AIG_TOKEN: "secret-aig-token",
           AI_MODEL: "custom-opencode/gpt-6-luna",
+          AI_REASONING_EFFORT: "none",
         },
       );
 
@@ -228,6 +229,7 @@ describe("Managed Rubber Duck AI Seam", () => {
       const reqBody = JSON.parse(String(capturedInit?.body));
       expect(reqBody.model).toBe("custom-opencode/gpt-6-luna");
       expect(reqBody.stream).toBe(true);
+      expect(reqBody.reasoning_effort).toBe("none");
     } finally {
       globalThis.fetch = originalFetch;
     }

@@ -90,6 +90,7 @@ chat.post("/", async (c) => {
           model,
           messages: body.messages,
           stream: true,
+          ...(c.env.AI_REASONING_EFFORT ? { reasoning_effort: c.env.AI_REASONING_EFFORT } : {}),
         }),
       });
 
