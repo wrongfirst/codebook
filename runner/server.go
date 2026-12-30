@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"log"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -173,6 +174,7 @@ func (s *Server) handleExecute(w http.ResponseWriter, r *http.Request) {
 	if s.secret != "" {
 		incomingSecret := r.Header.Get("X-Runner-Secret")
 		if incomingSecret == "" || incomingSecret != s.secret {
+			log.Printf("[runner] exec rejected status=401 reason=unauthorized")
 			w.Header().Set("Content-Type", "application/json")
 			w.WriteHeader(http.StatusUnauthorized)
 			_ = json.NewEncoder(w).Encode(map[string]string{"error": "Unauthorized"})
@@ -184,6 +186,7 @@ func (s *Server) handleExecute(w http.ResponseWriter, r *http.Request) {
 	if s.limiter != nil {
 		clientID := ExtractClientID(r)
 		if !s.limiter.AllowClient(clientID) {
+			log.Printf("[runner] exec rejected status=429 reason=rate_limit client=%s", clientID)
 			w.Header().Set("Content-Type", "application/json")
 			w.Header().Set("Retry-After", "1")
 			w.WriteHeader(http.StatusTooManyRequests)
@@ -256,6 +259,7 @@ func (s *Server) handleExecute(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Phase 1: Compilation / Binary Caching
+	cacheHit := false
 	isCompiled := IsCompiledLanguage(langKey) && len(langConfig.CompileCmd) > 0
 	if isCompiled && s.cache != nil && s.cache.Enabled() {
 		var cacheKey string
@@ -267,6 +271,7 @@ func (s *Server) handleExecute(w http.ResponseWriter, r *http.Request) {
 
 		targetBinaryPath := filepath.Join(wsDir, "app")
 		hit, _ := s.cache.Get(cacheKey, targetBinaryPath)
+		cacheHit = hit
 		if !hit {
 			// Cache miss: Singleflight compilation to coordinate concurrent identical builds
 			type compileOutcome struct {
@@ -352,6 +357,7 @@ func (s *Server) handleExecute(w http.ResponseWriter, r *http.Request) {
 
 	if err != nil {
 		errMsg := err.Error()
+		log.Printf("[runner] exec lang=%s ok=false duration_ms=%d cache_hit=%v phase=run_err", langKey, totalDuration, cacheHit)
 		_ = json.NewEncoder(w).Encode(ExecuteResponse{
 			Success:    false,
 			Output:     "",
@@ -366,6 +372,7 @@ func (s *Server) handleExecute(w http.ResponseWriter, r *http.Request) {
 		if errMsg == "" {
 			errMsg = fmt.Sprintf("Process exited with code %d", execRes.ExitCode)
 		}
+		log.Printf("[runner] exec lang=%s ok=false exit=%d duration_ms=%d cache_hit=%v", langKey, execRes.ExitCode, totalDuration, cacheHit)
 		_ = json.NewEncoder(w).Encode(ExecuteResponse{
 			Success:    false,
 			Output:     execRes.Stdout,
@@ -375,6 +382,7 @@ func (s *Server) handleExecute(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	log.Printf("[runner] exec lang=%s ok=true duration_ms=%d cache_hit=%v", langKey, totalDuration, cacheHit)
 	_ = json.NewEncoder(w).Encode(ExecuteResponse{
 		Success:    true,
 		Output:     execRes.Stdout,
