@@ -30,14 +30,15 @@ type ServerConfig struct {
 
 // Server handles HTTP API requests for the code execution runner daemon.
 type Server struct {
-	secret     string
-	maxWorkers int
-	semaphore  chan struct{}
-	sandbox    *sandbox.Sandbox
-	version    string
-	limiter    *RateLimiter
-	cache      *BinaryCache
-	mux        *http.ServeMux
+	secret        string
+	maxWorkers    int
+	semaphore     chan struct{}
+	sandbox       *sandbox.Sandbox
+	version       string
+	limiter       *RateLimiter
+	healthLimiter *RateLimiter
+	cache         *BinaryCache
+	mux           *http.ServeMux
 }
 
 // HealthResponse represents the payload returned by GET /api/v1/health.
@@ -89,6 +90,12 @@ func NewServer(cfg ServerConfig) *Server {
 	}
 
 	limiter := NewRateLimiter(cfg.RateLimit)
+	healthLimiter := NewRateLimiter(RateLimiterConfig{
+		GlobalRPS:   10,
+		GlobalBurst: 10,
+		ClientRPS:   2,
+		ClientBurst: 5,
+	})
 
 	cacheDir := cfg.CacheDir
 	if cacheDir == "" {
@@ -101,14 +108,15 @@ func NewServer(cfg ServerConfig) *Server {
 	cache := NewBinaryCache(cacheDir, maxSizeBytes, cfg.CacheEnabled)
 
 	s := &Server{
-		secret:     cfg.Secret,
-		maxWorkers: workers,
-		semaphore:  make(chan struct{}, workers),
-		sandbox:    sb,
-		version:    version,
-		limiter:    limiter,
-		cache:      cache,
-		mux:        http.NewServeMux(),
+		secret:        cfg.Secret,
+		maxWorkers:    workers,
+		semaphore:     make(chan struct{}, workers),
+		sandbox:       sb,
+		version:       version,
+		limiter:       limiter,
+		healthLimiter: healthLimiter,
+		cache:         cache,
+		mux:           http.NewServeMux(),
 	}
 
 	s.routes()
@@ -119,6 +127,9 @@ func NewServer(cfg ServerConfig) *Server {
 func (s *Server) Close() {
 	if s.limiter != nil {
 		s.limiter.Close()
+	}
+	if s.healthLimiter != nil {
+		s.healthLimiter.Close()
 	}
 }
 
@@ -136,6 +147,19 @@ func (s *Server) handleHealth(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodGet {
 		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
 		return
+	}
+
+	if s.healthLimiter != nil {
+		clientID := ExtractClientID(r)
+		if !s.healthLimiter.AllowClient(clientID) {
+			w.Header().Set("Content-Type", "application/json")
+			w.Header().Set("Retry-After", "1")
+			w.WriteHeader(http.StatusTooManyRequests)
+			_ = json.NewEncoder(w).Encode(map[string]string{
+				"error": "Rate limit exceeded. Please wait a moment before trying again.",
+			})
+			return
+		}
 	}
 
 	var cacheStats CacheStats

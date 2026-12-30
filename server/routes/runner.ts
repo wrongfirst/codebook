@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import type { Env } from "../index";
 import { getSessionIdFromCookie, validateSession } from "../auth/session";
+import { getClientIp } from "../auth/rateLimit";
 
 interface RunPayload {
   language?: unknown;
@@ -8,9 +9,56 @@ interface RunPayload {
   testCode?: unknown;
 }
 
+const HEALTH_CACHE_TTL_MS = 15_000;
+const HEALTH_RL_WINDOW_MS = 60_000;
+const HEALTH_RL_MAX_REQUESTS = 20;
+
+let healthCache: {
+  payload: { status: string; supportedLanguages: string[] };
+  httpStatus: 200 | 502;
+  expiresAt: number;
+} | null = null;
+
+const healthRateMap = new Map<string, { count: number; resetAt: number }>();
+
+function checkHealthRateLimit(ip: string): { allowed: boolean; retryAfter: number } {
+  const now = Date.now();
+  // Periodic cleanup if map grows large
+  if (healthRateMap.size > 1000) {
+    for (const [k, v] of healthRateMap) {
+      if (v.resetAt <= now) healthRateMap.delete(k);
+    }
+  }
+  const entry = healthRateMap.get(ip);
+  if (!entry || entry.resetAt <= now) {
+    healthRateMap.set(ip, { count: 1, resetAt: now + HEALTH_RL_WINDOW_MS });
+    return { allowed: true, retryAfter: 0 };
+  }
+  if (entry.count >= HEALTH_RL_MAX_REQUESTS) {
+    return {
+      allowed: false,
+      retryAfter: Math.max(1, Math.ceil((entry.resetAt - now) / 1000)),
+    };
+  }
+  entry.count += 1;
+  return { allowed: true, retryAfter: 0 };
+}
+
 const runner = new Hono<{ Bindings: Env }>();
 
 runner.get("/health", async (c) => {
+  const ip = getClientIp(c.req.raw) ?? "unknown";
+  const rl = checkHealthRateLimit(ip);
+  if (!rl.allowed) {
+    c.header("Retry-After", String(rl.retryAfter));
+    return c.json({ error: "Too many health check requests" }, 429);
+  }
+
+  const now = Date.now();
+  if (healthCache && healthCache.expiresAt > now) {
+    return c.json(healthCache.payload, healthCache.httpStatus);
+  }
+
   const tunnelUrl = c.env.RUNNER_TUNNEL_URL;
   if (!tunnelUrl) {
     return c.json({ status: "unconfigured", supportedLanguages: [] }, 502);
@@ -24,19 +72,26 @@ runner.get("/health", async (c) => {
     });
 
     if (!upstreamRes.ok) {
-      return c.json({ status: "unavailable", supportedLanguages: [] }, 502);
+      const payload = { status: "unavailable", supportedLanguages: [] };
+      healthCache = { payload, httpStatus: 502, expiresAt: Date.now() + HEALTH_CACHE_TTL_MS };
+      return c.json(payload, 502);
     }
 
     const data = (await upstreamRes.json()) as {
       status?: string;
       supportedLanguages?: string[];
     };
-    return c.json({
+    const payload = {
       status: data.status === "ok" ? "ok" : "unavailable",
       supportedLanguages: Array.isArray(data.supportedLanguages) ? data.supportedLanguages : [],
-    });
+    };
+    const httpStatus: 200 | 502 = payload.status === "ok" ? 200 : 502;
+    healthCache = { payload, httpStatus, expiresAt: Date.now() + HEALTH_CACHE_TTL_MS };
+    return c.json(payload, httpStatus);
   } catch {
-    return c.json({ status: "unavailable", supportedLanguages: [] }, 502);
+    const payload = { status: "unavailable", supportedLanguages: [] };
+    healthCache = { payload, httpStatus: 502, expiresAt: Date.now() + HEALTH_CACHE_TTL_MS };
+    return c.json(payload, 502);
   }
 });
 
