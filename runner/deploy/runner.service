@@ -13,6 +13,10 @@ Restart=always
 RestartSec=3
 
 # Security & limits
+Delegate=memory pids cpu
+MemoryMax=1536M
+MemorySwapMax=0
+TasksMax=256
 LimitNOFILE=65535
 TimeoutStopSec=15
 

@@ -80,6 +80,7 @@ func (l *limitedBuffer) String() string {
 // Sandbox manages isolated process execution inside Bubblewrap.
 type Sandbox struct {
 	config Config
+	cgroup cgroupManager
 }
 
 // New creates a new Sandbox instance with resolved defaults.
@@ -172,12 +173,28 @@ func (s *Sandbox) Run(ctx context.Context, opts ExecOptions) (*ExecResult, error
 
 	bwrapArgs := s.buildBwrapArgs(opts.WorkspaceDir, opts.Env, opts.Command)
 
+	// Prefer per-job cgroups v2 (physical RAM cap) when running under a
+	// delegated systemd cgroup; fall back to prlimit --as otherwise.
+	cgroupFD := -1
+	var cgroupCleanup func()
+	if opts.MemoryLimit > 0 {
+		var err error
+		cgroupFD, cgroupCleanup, err = s.cgroup.createJob(opts.MemoryLimit, DefaultPidsLimit)
+		if err != nil {
+			return nil, err
+		}
+		if cgroupCleanup != nil {
+			defer cgroupCleanup()
+		}
+	}
+
 	var binary string
 	var fullArgs []string
 
-	if opts.MemoryLimit > 0 || opts.CPULimit > 0 {
+	usePrlimitAS := opts.MemoryLimit > 0 && cgroupFD < 0
+	if usePrlimitAS || opts.CPULimit > 0 {
 		binary = s.config.PrlimitPath
-		if opts.MemoryLimit > 0 {
+		if usePrlimitAS {
 			fullArgs = append(fullArgs, "--as="+strconv.FormatInt(opts.MemoryLimit, 10))
 		}
 		if opts.CPULimit > 0 {
@@ -192,6 +209,10 @@ func (s *Sandbox) Run(ctx context.Context, opts ExecOptions) (*ExecResult, error
 
 	cmd := exec.CommandContext(execCtx, binary, fullArgs...)
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
+	if cgroupFD >= 0 {
+		cmd.SysProcAttr.UseCgroupFD = true
+		cmd.SysProcAttr.CgroupFD = cgroupFD
+	}
 	cmd.Cancel = func() error {
 		if cmd.Process != nil {
 			return syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL)
