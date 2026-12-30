@@ -1,7 +1,6 @@
 import { useAuthStore, type User } from "../core/auth/authStore";
 import { openAuthModal } from "./authModal";
 import { showPopup } from "./popup";
-import { ICONS } from "./icons";
 
 let widgetContainer: HTMLElement | null = null;
 let dropdownOpen = false;
@@ -55,13 +54,10 @@ function renderWidget(user: User | null, isLoading: boolean): void {
 
   if (!user) {
     widgetContainer.innerHTML = `
-      <button 
-        id="header-signin-btn" 
-        class="btn btn--md btn--secondary btn--icon ml-1"
+      <button
+        id="header-signin-btn"
+        class="btn btn--md btn--secondary ml-1"
       >
-        <svg class="text-fg-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"/>
-        </svg>
         <span>Sign In</span>
       </button>
     `;
