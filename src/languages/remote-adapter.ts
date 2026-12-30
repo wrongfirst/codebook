@@ -1,6 +1,7 @@
 import type { CodeRunner, ExecutionResult, RunnerStatus } from "../core/types";
 import { siteConfig } from "../core/siteConfig";
 import { store } from "../core/store";
+import { useAuthStore } from "../core/auth/authStore";
 
 export interface RemoteRunnerAdapterOptions {
   language: string;
@@ -91,6 +92,13 @@ export class RemoteRunnerAdapter implements CodeRunner {
     }
     if (siteConfig.runner_mode) {
       return siteConfig.runner_mode;
+    }
+    try {
+      if (useAuthStore?.getState?.()?.user?.tier === "pro") {
+        return "remote";
+      }
+    } catch {
+      // In isolated environments
     }
     return "wasm";
   }
