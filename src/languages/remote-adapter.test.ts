@@ -498,5 +498,34 @@ describe("RemoteRunnerAdapter", () => {
       expect(onFallback).toHaveBeenCalled();
       expect(mockFallbackRunner.whenReady).toHaveBeenCalledTimes(1);
     });
+
+    it("probes /api/run/health automatically when subscribeStatus attaches to an idle remote adapter", async () => {
+      const fetchMock = vi.fn().mockResolvedValue({
+        ok: true,
+        status: 200,
+        json: vi.fn().mockResolvedValue({
+          status: "ok",
+          supportedLanguages: ["python", "cpp"],
+        }),
+      });
+
+      const adapter = new RemoteRunnerAdapter({
+        language: "cpp",
+        fallbackRunner: mockFallbackRunner,
+        runnerMode: "remote",
+        fetchFn: fetchMock as any,
+      });
+
+      const statuses: string[] = [];
+      const unsub = adapter.subscribeStatus((s) => statuses.push(s));
+
+      await vi.waitFor(() => {
+        expect(statuses).toContain("ready");
+      });
+
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      expect(mockFallbackRunner.subscribeStatus).not.toHaveBeenCalled();
+      unsub();
+    });
   });
 });

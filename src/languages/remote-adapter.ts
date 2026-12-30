@@ -225,6 +225,9 @@ export class RemoteRunnerAdapter implements CodeRunner {
 
     this.statusListeners.add(listener);
     listener(this.remoteStatus, this.remoteInitError);
+    if (this.remoteStatus === "idle") {
+      void this.probeRemoteHealth();
+    }
     return () => {
       this.statusListeners.delete(listener);
       if (this.statusListeners.size === 0 && this.fallbackStatusUnsub) {
