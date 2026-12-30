@@ -1,5 +1,9 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vite-plus/test";
-import { RemoteRunnerAdapter, createRemoteRunnerAdapter } from "./remote-adapter";
+import {
+  RemoteRunnerAdapter,
+  clearRemoteHealthCache,
+  createRemoteRunnerAdapter,
+} from "./remote-adapter";
 import type { CodeRunner, ExecutionResult } from "../core/types";
 import * as popupModule from "../ui/popup";
 import { siteConfig } from "../core/siteConfig";
@@ -434,6 +438,65 @@ describe("RemoteRunnerAdapter", () => {
       expect(adapter2).toBeInstanceOf(RemoteRunnerAdapter);
       expect(adapter2.language).toBe("ocaml");
       expect(adapter2.fallbackRunner).toBe(mockFallbackRunner);
+    });
+  });
+
+  describe("Remote Readiness & Health Probe Seam", () => {
+    beforeEach(() => {
+      clearRemoteHealthCache();
+    });
+
+    it("becomes ready via /api/run/health in remote mode without initializing fallback WASM runner", async () => {
+      const fetchMock = vi.fn().mockResolvedValue({
+        ok: true,
+        status: 200,
+        json: vi.fn().mockResolvedValue({
+          status: "ok",
+          supportedLanguages: ["python", "cpp"],
+        }),
+      });
+
+      const adapter = new RemoteRunnerAdapter({
+        language: "cpp",
+        fallbackRunner: mockFallbackRunner,
+        runnerMode: "remote",
+        fetchFn: fetchMock as any,
+      });
+
+      expect(adapter.getStatus()).toBe("idle");
+      await adapter.whenReady();
+
+      expect(adapter.getStatus()).toBe("ready");
+      expect(await adapter.isReady()).toBe(true);
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      expect(fetchMock).toHaveBeenCalledWith(
+        "/api/run/health",
+        expect.objectContaining({ method: "GET" }),
+      );
+      expect(mockFallbackRunner.whenReady).not.toHaveBeenCalled();
+      expect(mockFallbackRunner.isReady).not.toHaveBeenCalled();
+    });
+
+    it("falls back to initializing WASM runner when /api/run/health is unavailable", async () => {
+      const fetchMock = vi.fn().mockResolvedValue({
+        ok: false,
+        status: 502,
+        json: vi.fn().mockResolvedValue({ status: "unavailable" }),
+      });
+      const onFallback = vi.fn();
+
+      const adapter = new RemoteRunnerAdapter({
+        language: "cpp",
+        fallbackRunner: mockFallbackRunner,
+        runnerMode: "remote",
+        fetchFn: fetchMock as any,
+        onFallback,
+      });
+
+      await adapter.whenReady();
+
+      expect(onFallback).toHaveBeenCalled();
+      expect(mockFallbackRunner.whenReady).toHaveBeenCalledTimes(1);
     });
   });
 });

@@ -10,6 +10,36 @@ interface RunPayload {
 
 const runner = new Hono<{ Bindings: Env }>();
 
+runner.get("/health", async (c) => {
+  const tunnelUrl = c.env.RUNNER_TUNNEL_URL;
+  if (!tunnelUrl) {
+    return c.json({ status: "unconfigured", supportedLanguages: [] }, 502);
+  }
+
+  const upstreamUrl = `${tunnelUrl.replace(/\/+$/, "")}/api/v1/health`;
+  try {
+    const upstreamRes = await fetch(upstreamUrl, {
+      method: "GET",
+      signal: AbortSignal.timeout(3000),
+    });
+
+    if (!upstreamRes.ok) {
+      return c.json({ status: "unavailable", supportedLanguages: [] }, 502);
+    }
+
+    const data = (await upstreamRes.json()) as {
+      status?: string;
+      supportedLanguages?: string[];
+    };
+    return c.json({
+      status: data.status === "ok" ? "ok" : "unavailable",
+      supportedLanguages: Array.isArray(data.supportedLanguages) ? data.supportedLanguages : [],
+    });
+  } catch {
+    return c.json({ status: "unavailable", supportedLanguages: [] }, 502);
+  }
+});
+
 runner.post("/", async (c) => {
   const db = c.env.DB;
   if (!db) {
