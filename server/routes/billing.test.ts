@@ -33,6 +33,7 @@ describe("Paddle Billing v2 Seam", () => {
     PADDLE_WEBHOOK_SECRET: WEBHOOK_SECRET,
     PADDLE_API_KEY: "test_pdl_api_key",
     PADDLE_PRICE_ID: "pri_test_123",
+    PADDLE_ANNUAL_PRICE_ID: "pri_test_annual_456",
     PADDLE_CLIENT_TOKEN: "live_test_client_token",
   });
 
@@ -47,6 +48,7 @@ describe("Paddle Billing v2 Seam", () => {
     expect(body).toEqual({
       clientToken: "live_test_client_token",
       priceId: "pri_test_123",
+      annualPriceId: "pri_test_annual_456",
       environment: "sandbox",
     });
   });

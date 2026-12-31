@@ -7,9 +7,12 @@ declare global {
   }
 }
 
+export type BillingInterval = "monthly" | "annual";
+
 interface BillingConfig {
   clientToken: string | null;
   priceId: string | null;
+  annualPriceId: string | null;
   environment: "sandbox" | "production";
 }
 
@@ -49,7 +52,7 @@ export async function getBillingConfig(): Promise<BillingConfig> {
   } catch (err) {
     console.warn("[Paddle] Failed to fetch billing config:", err);
   }
-  return { clientToken: null, priceId: null, environment: "sandbox" };
+  return { clientToken: null, priceId: null, annualPriceId: null, environment: "sandbox" };
 }
 
 export async function loadPaddleScript(): Promise<boolean> {
@@ -68,14 +71,15 @@ export async function loadPaddleScript(): Promise<boolean> {
   });
 }
 
-export async function openPaddleCheckout(): Promise<void> {
+export async function openPaddleCheckout(interval: BillingInterval = "monthly"): Promise<void> {
   const user = useAuthStore.getState().user;
   if (!user) {
     throw new Error("User must be signed in to upgrade");
   }
 
   const config = await getBillingConfig();
-  if (!config.clientToken || !config.priceId) {
+  const selectedPriceId = interval === "annual" ? config.annualPriceId : config.priceId;
+  if (!config.clientToken || !selectedPriceId) {
     throw new Error("Billing credentials are not configured yet on this instance.");
   }
 
@@ -105,7 +109,7 @@ export async function openPaddleCheckout(): Promise<void> {
     },
     items: [
       {
-        priceId: config.priceId,
+        priceId: selectedPriceId,
         quantity: 1,
       },
     ],

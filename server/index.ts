@@ -15,6 +15,7 @@ export interface Env {
   PADDLE_WEBHOOK_SECRET?: string;
   PADDLE_CLIENT_TOKEN?: string;
   PADDLE_PRICE_ID?: string;
+  PADDLE_ANNUAL_PRICE_ID?: string;
   PADDLE_ENV?: string;
   CF_ACCOUNT_ID?: string;
   CF_AI_GATEWAY?: string;
