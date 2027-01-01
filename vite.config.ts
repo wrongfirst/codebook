@@ -234,7 +234,7 @@ function htmlMetaPlugin(): Plugin {
           /(<span id="build-date"[^>]*>).*?(<\/span>)/s,
           (_, p1, p2) => `${p1}Last updated on ${escapeHtmlAttr(buildDate)}${p2}`,
         );
-        res = res.replace(/<title>.*<\/title>/, `<title>${escapeHtmlAttr(pageTitle)}</title>`);
+        res = res.replace(/<title>\s*<\/title>/, `<title>${escapeHtmlAttr(pageTitle)}</title>`);
         res = res.replace(
           "</head>",
           `  <meta property="og:title" content="${escapeHtmlAttr(pageTitle)}">\n</head>`,
@@ -310,6 +310,15 @@ export default defineConfig(({ command, mode }) => ({
 
     target: "esnext",
     minify: true,
+    rollupOptions: {
+      input: {
+        main: resolve(import.meta.dirname, "index.html"),
+        pricing: resolve(import.meta.dirname, "pricing.html"),
+        terms: resolve(import.meta.dirname, "terms.html"),
+        privacy: resolve(import.meta.dirname, "privacy.html"),
+        refunds: resolve(import.meta.dirname, "refunds.html"),
+      },
+    },
   },
   define: {
     PYODIDE_VERSION: JSON.stringify(pyodideVersion),

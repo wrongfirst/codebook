@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark light" />
+    <title>Refund Policy</title>
+    <link rel="stylesheet" href="/src/input.css" />
+    <link rel="apple-touch-icon" sizes="180x180" href="./favicon/apple-touch-icon.png" />
+    <link rel="icon" type="image/png" sizes="32x32" href="./favicon/favicon-32x32.png" />
+    <link rel="icon" type="image/png" sizes="16x16" href="./favicon/favicon-16x16.png" />
+  </head>
+  <body class="bg-bg-app text-fg-primary min-h-screen flex flex-col antialiased">
+    <header class="border-b border-border-default/60 bg-bg-surface/80 backdrop-blur-sm">
+      <div class="max-w-3xl mx-auto px-6 h-12 flex items-center justify-between text-xs">
+        <a
+          href="/"
+          class="inline-flex items-center gap-2 font-medium text-fg-primary hover:text-brand transition-colors"
+        >
+          <svg
+            class="w-3.5 h-3.5"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="m15 18-6-6 6-6" />
+          </svg>
+          <span>Back</span>
+        </a>
+      </div>
+    </header>
+
+    <main
+      class="flex-1 max-w-3xl w-full mx-auto px-6 py-12 space-y-6 text-sm leading-relaxed text-fg-secondary"
+    >
+      <div>
+        <h1 class="text-2xl font-semibold tracking-tight text-fg-primary">Refund Policy</h1>
+        <p class="mt-1 text-xs text-fg-muted">Last updated: January 2027</p>
+      </div>
+
+      <section class="space-y-2">
+        <h2 class="text-base font-medium text-fg-primary">14-Day Refund Window</h2>
+        <p>
+          All Pro subscriptions are eligible for a full refund within 14 days of the initial
+          purchase date, in accordance with Paddle's Buyer Terms.
+        </p>
+      </section>
+
+      <section class="space-y-2">
+        <h2 class="text-base font-medium text-fg-primary">How Refunds Are Processed</h2>
+        <p>
+          Orders are processed by Paddle as our Merchant of Record. To request a refund within the
+          14-day window, use the receipt link emailed by Paddle at checkout or contact Paddle Buyer
+          Support with your order number.
+        </p>
+      </section>
+
+      <section class="space-y-2">
+        <h2 class="text-base font-medium text-fg-primary">Cancellations</h2>
+        <p>
+          You can cancel your subscription at any time via the billing portal in your account menu.
+          Cancellation stops future renewals while keeping Pro access active until the end of your
+          current billing period.
+        </p>
+      </section>
+    </main>
+
+    <footer
+      class="flex bar-tertiary justify-center px-[var(--gutter-edge)] border-t border-[color:var(--footer-border-color)] bg-bg-surface"
+    >
+      <div class="flex flex-wrap justify-center items-center gap-8 text-xs text-fg-muted">
+        <a href="/pricing" class="hover:text-fg-primary transition-colors">Pricing</a>
+        <a href="/terms" class="hover:text-fg-primary transition-colors">Terms of Service</a>
+        <a href="/privacy" class="hover:text-fg-primary transition-colors">Privacy Policy</a>
+        <a href="/refunds" class="text-fg-primary">Refund Policy</a>
+      </div>
+    </footer>
+  </body>
+</html>

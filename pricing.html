@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark light" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="
+    default-src 'self';
+    script-src 'self' https://cdn.paddle.com https://challenges.cloudflare.com;
+    style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.paddle.com;
+    font-src 'self' https://fonts.gstatic.com;
+    img-src 'self' data: https:;
+    connect-src 'self' https: http:;
+    frame-src 'self' https://*.paddle.com https://challenges.cloudflare.com;
+    object-src 'none';
+    base-uri 'self';
+    form-action 'none';
+  "
+    />
+    <title>Pricing</title>
+
+    <script
+      src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"
+      async
+      defer
+    ></script>
+
+    <link rel="stylesheet" href="/src/input.css" />
+    <link rel="apple-touch-icon" sizes="180x180" href="./favicon/apple-touch-icon.png" />
+    <link rel="icon" type="image/png" sizes="32x32" href="./favicon/favicon-32x32.png" />
+    <link rel="icon" type="image/png" sizes="16x16" href="./favicon/favicon-16x16.png" />
+  </head>
+  <body class="bg-bg-app text-fg-primary min-h-screen flex flex-col antialiased">
+    <header class="border-b border-border-default/60 bg-bg-surface/80 backdrop-blur-sm">
+      <div class="max-w-3xl mx-auto px-6 h-12 flex items-center justify-between text-xs">
+        <a
+          href="/"
+          class="inline-flex items-center gap-2 font-medium text-fg-primary hover:text-brand transition-colors"
+        >
+          <svg
+            class="w-3.5 h-3.5"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="m15 18-6-6 6-6" />
+          </svg>
+          <span>Back</span>
+        </a>
+        <div id="pricing-auth-status" class="text-fg-muted"></div>
+      </div>
+    </header>
+
+    <main class="flex-1 flex flex-col items-center justify-center px-4 py-12">
+      <div class="text-center max-w-md mb-8">
+        <h1 class="text-2xl font-semibold tracking-tight text-fg-primary">Upgrade to Pro</h1>
+        <p class="mt-2 text-xs text-fg-muted leading-relaxed">
+          Full access to every exercise track, built-in Rubber Duck AI tutoring, and cross-device
+          cloud sync.
+        </p>
+      </div>
+
+      <div
+        class="bg-bg-surface ring-1 ring-border-default/60 rounded-lg shadow-2xl w-full max-w-sm flex flex-col overflow-hidden text-fg-primary"
+      >
+        <div
+          class="relative px-6 pt-6 pb-5 border-b border-border-default/50 flex flex-col items-center gap-5"
+        >
+          <div class="relative flex items-baseline gap-1">
+            <span
+              id="pro-price-compare"
+              aria-hidden="true"
+              class="absolute right-full mr-2 text-base font-mono text-fg-muted/70 line-through whitespace-nowrap opacity-0 pointer-events-none transition-opacity duration-150"
+              >$12</span
+            >
+            <span
+              id="pro-price-amount"
+              class="text-3xl font-semibold tracking-tight font-mono text-fg-primary leading-none tabular-nums"
+              >$12</span
+            >
+            <span id="pro-price-period" class="text-xs text-fg-muted whitespace-nowrap"
+              >/ month</span
+            >
+          </div>
+
+          <div
+            class="grid grid-cols-[1fr_auto_1fr] items-center gap-2.5 w-full text-[11px] select-none"
+          >
+            <button
+              type="button"
+              id="billing-label-monthly"
+              class="justify-self-end whitespace-nowrap transition-colors cursor-pointer font-medium text-fg-primary"
+            >
+              Monthly
+            </button>
+            <button
+              type="button"
+              id="billing-switch"
+              role="switch"
+              aria-checked="false"
+              aria-label="Bill annually"
+              class="relative inline-flex h-4 w-7 shrink-0 items-center rounded-full bg-border-default transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-brand"
+            >
+              <span
+                id="billing-switch-thumb"
+                class="pointer-events-none block h-3 w-3 rounded-full bg-fg-primary translate-x-0.5 transition-transform duration-150"
+              ></span>
+            </button>
+            <button
+              type="button"
+              id="billing-label-annual"
+              class="justify-self-start inline-flex items-center gap-1.5 whitespace-nowrap transition-colors cursor-pointer font-medium text-fg-muted hover:text-fg-primary"
+            >
+              <span>Annual</span>
+              <span
+                id="billing-save-badge"
+                class="px-1.5 py-0.5 rounded text-[10px] font-medium leading-none border whitespace-nowrap transition-colors text-fg-muted border-border-default/60"
+                >Save 33%</span
+              >
+            </button>
+          </div>
+        </div>
+
+        <ul class="px-6 py-5 space-y-3.5 text-xs">
+          <li class="flex items-start gap-2.5">
+            <svg
+              class="w-3.5 h-3.5 text-brand shrink-0 mt-0.5"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.25"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M20 6 9 17l-5-5" />
+            </svg>
+            <div>
+              <div class="font-medium text-fg-primary">Full content access</div>
+              <div class="text-fg-muted mt-0.5 leading-relaxed">
+                Unlock every course, exercise track, and walkthrough.
+              </div>
+            </div>
+          </li>
+          <li class="flex items-start gap-2.5">
+            <svg
+              class="w-3.5 h-3.5 text-brand shrink-0 mt-0.5"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.25"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M20 6 9 17l-5-5" />
+            </svg>
+            <div>
+              <div class="font-medium text-fg-primary">Managed Rubber Duck AI</div>
+              <div class="text-fg-muted mt-0.5 leading-relaxed">
+                Built-in code tutoring without configuring your own API key.
+              </div>
+            </div>
+          </li>
+          <li class="flex items-start gap-2.5">
+            <svg
+              class="w-3.5 h-3.5 text-brand shrink-0 mt-0.5"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.25"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M20 6 9 17l-5-5" />
+            </svg>
+            <div>
+              <div class="font-medium text-fg-primary">Progress sync &amp; tracking</div>
+              <div class="text-fg-muted mt-0.5 leading-relaxed">
+                Sync your code, notes, and completed exercises across devices.
+              </div>
+            </div>
+          </li>
+        </ul>
+
+        <div class="px-6 pb-6 pt-1 flex flex-col gap-2.5">
+          <div
+            id="pricing-cta-loading"
+            class="w-full h-9 rounded-[0.3125rem] bg-border-default/30 animate-pulse"
+            aria-hidden="true"
+          ></div>
+          <button
+            id="confirm-upgrade-btn"
+            class="hidden w-full h-9 px-4 bg-brand hover:opacity-90 active:scale-[0.99] text-white font-medium text-xs rounded-[0.3125rem] transition-all items-center justify-center cursor-pointer"
+          >
+            Upgrade to Pro
+          </button>
+          <button
+            id="manage-billing-btn"
+            class="hidden w-full h-9 px-4 btn btn--secondary text-xs rounded-[0.3125rem] items-center justify-center cursor-pointer"
+          >
+            Manage Billing
+          </button>
+          <div id="upgrade-error" class="hidden text-xs text-red-500 text-center font-medium"></div>
+          <p id="pro-billing-caption" class="text-[11px] text-fg-muted text-center">
+            Billed monthly. Cancel anytime.
+          </p>
+        </div>
+      </div>
+
+      <p class="mt-6 text-[11px] text-fg-muted text-center max-w-sm leading-relaxed">
+        Payments are securely processed by Paddle as Merchant of Record.
+      </p>
+    </main>
+
+    <footer
+      class="flex bar-tertiary justify-center px-[var(--gutter-edge)] border-t border-[color:var(--footer-border-color)] bg-bg-surface"
+    >
+      <div class="flex flex-wrap justify-center items-center gap-8 text-xs text-fg-muted">
+        <a href="/pricing" class="text-fg-primary">Pricing</a>
+        <a href="/terms" class="hover:text-fg-primary transition-colors">Terms of Service</a>
+        <a href="/privacy" class="hover:text-fg-primary transition-colors">Privacy Policy</a>
+        <a href="/refunds" class="hover:text-fg-primary transition-colors">Refund Policy</a>
+      </div>
+    </footer>
+
+    <script type="module" src="/src/pages/pricing.ts"></script>
+  </body>
+</html>

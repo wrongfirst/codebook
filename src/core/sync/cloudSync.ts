@@ -152,8 +152,7 @@ function scheduleDebouncedPush(): void {
  * Initializes automatic Cloud Sync listener for Pro users.
  */
 export function initCloudSync(): void {
-  // Listen for user auth changes
-  useAuthStore.subscribe((authState) => {
+  const handleAuthState = (authState: ReturnType<typeof useAuthStore.getState>) => {
     const isPro = authState.user?.tier === "pro";
 
     if (isPro) {
@@ -168,7 +167,13 @@ export function initCloudSync(): void {
       initialSyncDone = false;
       updateSyncState({ status: "disabled" });
     }
-  });
+  };
+
+  // Listen for user auth changes and handle already-resolved auth state on init
+  useAuthStore.subscribe(handleAuthState);
+  if (!useAuthStore.getState().isLoading) {
+    handleAuthState(useAuthStore.getState());
+  }
 
   // Watch store mutations for progress changes and toggle changes
   store.subscribe((state, prevState) => {

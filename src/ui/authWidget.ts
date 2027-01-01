@@ -158,8 +158,7 @@ function renderDropdown(user: User | null): void {
   menu.querySelector("#dropdown-upgrade-btn")?.addEventListener("click", () => {
     dropdownOpen = false;
     renderDropdown(user);
-    // Dispatches a global event for Paddle / Pro upgrade modal (handled in Ticket 04)
-    window.dispatchEvent(new CustomEvent("wrongfirst:open-upgrade-modal"));
+    window.location.href = "/pricing";
   });
 
   menu.querySelector("#dropdown-billing-btn")?.addEventListener("click", () => {

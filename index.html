@@ -478,27 +478,11 @@
         id="footer"
         class="hidden md:flex bar-tertiary justify-center px-[var(--gutter-edge)] border-t border-[color:var(--footer-border-color)] bg-bg-surface"
       >
-        <!-- JN: Footer links & build date are injected by vite during build -->
-        <div class="flex flex-wrap justify-center items-center gap-8">
-          <span class="text-xs text-fg-muted">
-            <a
-              id="footer-repo-link"
-              href="https://github.com"
-              target="_blank"
-              rel="noopener noreferrer"
-              >Star on GitHub</a
-            >
-          </span>
-          <span class="text-xs text-fg-muted">
-            <a
-              id="footer-issues-link"
-              href="https://github.com/issues"
-              target="_blank"
-              rel="noopener noreferrer"
-              >Report an Error</a
-            >
-          </span>
-          <span id="build-date" class="text-xs text-fg-muted order-last text-center"></span>
+        <div class="flex flex-wrap justify-center items-center gap-8 text-xs text-fg-muted">
+          <a href="/pricing" class="hover:text-fg-primary transition-colors">Pricing</a>
+          <a href="/terms" class="hover:text-fg-primary transition-colors">Terms of Service</a>
+          <a href="/privacy" class="hover:text-fg-primary transition-colors">Privacy Policy</a>
+          <a href="/refunds" class="hover:text-fg-primary transition-colors">Refund Policy</a>
         </div>
       </footer>
 

@@ -131,13 +131,8 @@ export function initChatPanel() {
       const state = store.getState();
       const currentExId = state.activeLessonSlug;
       const currentLangId = state.currentLanguageId;
-      const chatEnabled = !!state.chatSettings?.enabled;
-
       // Toggle panel visibility if chat enabled state changed
-      if (chatEnabled !== lastChatEnabledState) {
-        lastChatEnabledState = chatEnabled;
-        syncPanelVisibility();
-      }
+      syncPanelVisibility();
 
       const isExerciseChanged =
         lastRenderedExerciseId === null || currentExId !== lastRenderedExerciseId;
@@ -232,7 +227,9 @@ function isChatPanelVisible(): boolean {
 }
 
 function syncPanelVisibility() {
-  const isEnabled = isChatPanelVisible();
+  const isEnabled = !!store.getState().chatSettings?.enabled;
+  if (isEnabled === lastChatEnabledState) return;
+  lastChatEnabledState = isEnabled;
 
   if (elements.chat.section) {
     if (isEnabled) {

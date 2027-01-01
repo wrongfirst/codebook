@@ -14,7 +14,6 @@ import { downloadJsonFile } from "./download";
 import { createModal, type ModalController } from "./modal";
 import { isFeatureEnabled } from "../core/features";
 import { useAuthStore } from "../core/auth/authStore";
-import { openProUpgradeModal } from "./proUpgradeModal";
 
 let settingsModal: ModalController | null = null;
 
@@ -108,7 +107,7 @@ function bindStaticListeners() {
 
   // Pro upgrade prompt button
   elements.settings.proUpgradePromptBtn?.addEventListener("click", () => {
-    openProUpgradeModal();
+    window.location.href = "/pricing";
   });
 }
 
