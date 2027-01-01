@@ -8,7 +8,7 @@ import { ICONS } from "./icons";
 import { abortAllStreams } from "./chatPanel";
 import { showConfirmDialog } from "./resetProgress";
 import { showPopup } from "./popup";
-import { SITE_SLUG, SITE_TITLE, resolvePortalUrl } from "../core/siteConfig";
+import { SITE_SLUG, SITE_TITLE } from "../core/siteConfig";
 import { buildManualExportPayload, parseManualImport } from "../core/backup";
 import { downloadJsonFile } from "./download";
 import { createModal, type ModalController } from "./modal";
@@ -107,7 +107,7 @@ function bindStaticListeners() {
 
   // Pro upgrade prompt button
   elements.settings.proUpgradePromptBtn?.addEventListener("click", () => {
-    window.location.href = resolvePortalUrl("/pricing");
+    window.location.href = "/pricing";
   });
 }
 

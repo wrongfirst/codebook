@@ -210,19 +210,6 @@ function htmlMetaPlugin(): Plugin {
           res = res.replace(/(<a id="header-portal-link"[^>]*)\s+href="[^"]*"/s, `$1`);
           res = res.replace(/(<span id="header-breadcrumb-sep"[^>]*class=")/s, `$1hidden `);
         }
-        const portalBase = trimmedHomePage.replace(/\/+$/, "");
-        for (const [id, path] of [
-          ["footer-pricing-link", "/pricing"],
-          ["footer-terms-link", "/terms"],
-          ["footer-privacy-link", "/privacy"],
-          ["footer-refunds-link", "/refunds"],
-        ] as const) {
-          const href = portalBase ? `${portalBase}${path}` : path;
-          res = res.replace(
-            new RegExp(`(<a id="${id}"[^>]*href=")[^"]*(")`),
-            (_, p1, p2) => `${p1}${escapeHtmlAttr(href)}${p2}`,
-          );
-        }
         res = res.replace(/<title>.*<\/title>/, `<title>${escapeHtmlAttr(pageTitle)}</title>`);
         res = res.replace(
           "</head>",

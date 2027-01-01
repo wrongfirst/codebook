@@ -32,10 +32,4 @@ export const SITE_HOME_PAGE: string = siteConfig.home_page || "";
 export const SITE_PORTAL_NAME: string = resolvePortalName(siteConfig, runtimeBaseUrl);
 export const SITE_DIRECTORY_URL: string = resolveDirectoryUrl(siteConfig);
 
-export function resolvePortalUrl(path: string): string {
-  const normalizedPath = path.startsWith("/") ? path : `/${path}`;
-  const base = SITE_HOME_PAGE.trim().replace(/\/+$/, "");
-  return base ? `${base}${normalizedPath}` : normalizedPath;
-}
-
 export default siteConfig;
