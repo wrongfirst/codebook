@@ -31,7 +31,7 @@ import { setupFormatCodeButton } from "./ui/formatCode";
 import { initShortcuts } from "./ui/shortcuts";
 import { createLazyLoader } from "./ui/lazy";
 import { isFeatureEnabled } from "./core/features";
-import { useAuthStore } from "./core/auth/authStore";
+import { useAuthStore, isProUser } from "./core/auth/authStore";
 import { renderLanguageSelector, resolveEffectiveLanguageId } from "./ui/languageSelector";
 import {
   loadLanguageExtension,
@@ -479,17 +479,27 @@ if (hashId && exercises.some((e) => e.id === hashId)) {
 //initial render
 render();
 
-//lazy-load Rubber Duck chat panel only when enabled (on startup or when toggled on later)
+//lazy-load Rubber Duck chat panel only when enabled and user is Pro (on startup or when auth/settings change)
 let chatPanelLoaded = false;
 let unsubChatBootstrap: (() => void) | null = null;
+let unsubChatAuthBootstrap: (() => void) | null = null;
 const ensureChatPanelLoaded = () => {
-  if (chatPanelLoaded || !store.getState().chatSettings?.enabled) return;
+  if (
+    chatPanelLoaded ||
+    !store.getState().chatSettings?.enabled ||
+    !isFeatureEnabled("cloud") ||
+    !isProUser()
+  ) {
+    return;
+  }
   chatPanelLoaded = true;
   void import("./ui/chatPanel")
     .then((m) => {
       m.initChatPanel();
       unsubChatBootstrap?.();
       unsubChatBootstrap = null;
+      unsubChatAuthBootstrap?.();
+      unsubChatAuthBootstrap = null;
     })
     .catch((err) => {
       chatPanelLoaded = false;
@@ -497,6 +507,7 @@ const ensureChatPanelLoaded = () => {
     });
 };
 unsubChatBootstrap = store.subscribe(ensureChatPanelLoaded);
+unsubChatAuthBootstrap = useAuthStore.subscribe(ensureChatPanelLoaded);
 ensureChatPanelLoaded();
 
 //kick off background credential decryption and startup sync (non-blocking, lazy-loaded when sync/OAuth is active)

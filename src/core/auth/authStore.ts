@@ -78,3 +78,17 @@ export const useAuthStore = createStore<AuthState>((set, get) => ({
 
   setUser: (user) => set({ user }),
 }));
+
+export function isProUser(): boolean {
+  return useAuthStore.getState().user?.tier === "pro";
+}
+
+function syncTierAttribute(user: User | null): void {
+  if (typeof document === "undefined") return;
+  document.documentElement.dataset.tier = !user ? "guest" : user.tier === "pro" ? "pro" : "free";
+}
+
+syncTierAttribute(useAuthStore.getState().user);
+useAuthStore.subscribe((state) => {
+  syncTierAttribute(state.user);
+});
