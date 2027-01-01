@@ -7,21 +7,10 @@ import { resolve } from "node:path";
 import { createRequire } from "node:module";
 import tailwindcss from "@tailwindcss/vite";
 import { cloudflare } from "@cloudflare/vite-plugin";
-import {
-  DEFAULT_SITE_CONFIG,
-  resolvePageTitle,
-  resolvePortalName,
-  resolveProjectUrl,
-} from "./src/core/siteMeta.ts";
+import { DEFAULT_SITE_CONFIG, resolvePageTitle, resolvePortalName } from "./src/core/siteMeta.ts";
 
 const require = createRequire(import.meta.url);
 const pyodideVersion: string = require("pyodide/package.json").version;
-
-const buildDate = new Date().toLocaleDateString(undefined, {
-  year: "numeric",
-  month: "long",
-  day: "2-digit",
-});
 
 function rawTextPlugin(): Plugin {
   const cache = new Map<string, string>();
@@ -169,7 +158,6 @@ function htmlMetaPlugin(): Plugin {
         } = siteConfig;
         const portalName = resolvePortalName(siteConfig);
         const trimmedHomePage = typeof home_page === "string" ? home_page.trim() : "";
-        const projectUrl = resolveProjectUrl(siteConfig);
 
         const pageTitle = resolvePageTitle(siteConfig);
         const pageDescription = description || `Interactive programming exercises in the browser`;
@@ -222,19 +210,20 @@ function htmlMetaPlugin(): Plugin {
           res = res.replace(/(<a id="header-portal-link"[^>]*)\s+href="[^"]*"/s, `$1`);
           res = res.replace(/(<span id="header-breadcrumb-sep"[^>]*class=")/s, `$1hidden `);
         }
-        res = res.replace(
-          /(<a id="footer-repo-link"[^>]*href=")[^"]*(")/s,
-          (_, p1, p2) => `${p1}${escapeHtmlAttr(projectUrl)}${p2}`,
-        );
-        res = res.replace(
-          /(<a id="footer-issues-link"[^>]*href=")[^"]*(")/s,
-          (_, p1, p2) => `${p1}${escapeHtmlAttr(`${projectUrl}/issues`)}${p2}`,
-        );
-        res = res.replace(
-          /(<span id="build-date"[^>]*>).*?(<\/span>)/s,
-          (_, p1, p2) => `${p1}Last updated on ${escapeHtmlAttr(buildDate)}${p2}`,
-        );
-        res = res.replace(/<title>\s*<\/title>/, `<title>${escapeHtmlAttr(pageTitle)}</title>`);
+        const portalBase = trimmedHomePage.replace(/\/+$/, "");
+        for (const [id, path] of [
+          ["footer-pricing-link", "/pricing"],
+          ["footer-terms-link", "/terms"],
+          ["footer-privacy-link", "/privacy"],
+          ["footer-refunds-link", "/refunds"],
+        ] as const) {
+          const href = portalBase ? `${portalBase}${path}` : path;
+          res = res.replace(
+            new RegExp(`(<a id="${id}"[^>]*href=")[^"]*(")`),
+            (_, p1, p2) => `${p1}${escapeHtmlAttr(href)}${p2}`,
+          );
+        }
+        res = res.replace(/<title>.*<\/title>/, `<title>${escapeHtmlAttr(pageTitle)}</title>`);
         res = res.replace(
           "</head>",
           `  <meta property="og:title" content="${escapeHtmlAttr(pageTitle)}">\n</head>`,
@@ -310,15 +299,6 @@ export default defineConfig(({ command, mode }) => ({
 
     target: "esnext",
     minify: true,
-    rollupOptions: {
-      input: {
-        main: resolve(import.meta.dirname, "index.html"),
-        pricing: resolve(import.meta.dirname, "pricing.html"),
-        terms: resolve(import.meta.dirname, "terms.html"),
-        privacy: resolve(import.meta.dirname, "privacy.html"),
-        refunds: resolve(import.meta.dirname, "refunds.html"),
-      },
-    },
   },
   define: {
     PYODIDE_VERSION: JSON.stringify(pyodideVersion),

@@ -1,4 +1,5 @@
 import { useAuthStore, type User } from "../core/auth/authStore";
+import { resolvePortalUrl } from "../core/siteConfig";
 import { openAuthModal } from "./authModal";
 import { showPopup } from "./popup";
 
@@ -158,7 +159,7 @@ function renderDropdown(user: User | null): void {
   menu.querySelector("#dropdown-upgrade-btn")?.addEventListener("click", () => {
     dropdownOpen = false;
     renderDropdown(user);
-    window.location.href = "/pricing";
+    window.location.href = resolvePortalUrl("/pricing");
   });
 
   menu.querySelector("#dropdown-billing-btn")?.addEventListener("click", () => {
