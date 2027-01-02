@@ -1,8 +1,7 @@
 // src/core/store/slices/chatSlice.ts
-import { StateCreator } from 'zustand/vanilla';
-import { AppState, ChatConversation, ChatMessage, ChatSlice } from '../../types';
-import { scheduleAutoPush } from '../../sync/syncTriggers';
-import { createUniqueId } from '../../id';
+import { StateCreator } from "zustand/vanilla";
+import { AppState, ChatConversation, ChatMessage, ChatSlice } from "../../types";
+import { createUniqueId } from "../../id";
 
 export const createChatSlice: StateCreator<AppState, [], [], ChatSlice> = (set, get) => ({
   chatConversations: {},
@@ -10,12 +9,12 @@ export const createChatSlice: StateCreator<AppState, [], [], ChatSlice> = (set, 
 
   createConversation: (lessonSlug: string, languageId: string, title?: string) => {
     const convs = get().chatConversations[lessonSlug] || [];
-    const id = createUniqueId('conv');
+    const id = createUniqueId("conv");
     const newConv: ChatConversation = {
       id,
       lessonSlug,
       languageId,
-      title: title || 'Chat',
+      title: title || "Chat",
       createdAt: Date.now(),
       updatedAt: Date.now(),
       messages: [],
@@ -30,14 +29,13 @@ export const createChatSlice: StateCreator<AppState, [], [], ChatSlice> = (set, 
         [lessonSlug]: id,
       },
     });
-    scheduleAutoPush(get().gistSyncSettings);
     return id;
   },
 
   setActiveConversation: (lessonSlug: string, conversationId: string) => {
     const currentConvs = get().chatConversations[lessonSlug] || [];
     const updatedConvs = currentConvs.map((c) =>
-      c.id === conversationId ? { ...c, unread: false } : c
+      c.id === conversationId ? { ...c, unread: false } : c,
     );
     set({
       chatConversations: {
@@ -53,16 +51,13 @@ export const createChatSlice: StateCreator<AppState, [], [], ChatSlice> = (set, 
 
   updateConversationTitle: (lessonSlug: string, conversationId: string, title: string) => {
     const currentConvs = get().chatConversations[lessonSlug] || [];
-    const updatedConvs = currentConvs.map((c) =>
-      c.id === conversationId ? { ...c, title } : c
-    );
+    const updatedConvs = currentConvs.map((c) => (c.id === conversationId ? { ...c, title } : c));
     set({
       chatConversations: {
         ...get().chatConversations,
         [lessonSlug]: updatedConvs,
       },
     });
-    scheduleAutoPush(get().gistSyncSettings);
   },
 
   deleteConversation: (lessonSlug: string, conversationId: string) => {
@@ -76,7 +71,7 @@ export const createChatSlice: StateCreator<AppState, [], [], ChatSlice> = (set, 
         const nextIdx = Math.min(Math.max(0, delIdx), updatedConvs.length - 1);
         nextActiveId = updatedConvs[nextIdx].id;
       } else {
-        nextActiveId = '';
+        nextActiveId = "";
       }
     }
     set({
@@ -89,7 +84,6 @@ export const createChatSlice: StateCreator<AppState, [], [], ChatSlice> = (set, 
         [lessonSlug]: nextActiveId,
       },
     });
-    scheduleAutoPush(get().gistSyncSettings);
   },
 
   getActiveConversation: (lessonSlug: string) => {
@@ -106,16 +100,16 @@ export const createChatSlice: StateCreator<AppState, [], [], ChatSlice> = (set, 
     let targetId = conversationId || state.activeConversationId[lessonSlug];
     const isCurrentActive =
       state.activeLessonSlug === lessonSlug && state.activeConversationId[lessonSlug] === targetId;
-    const isUnread = !isCurrentActive && message.role === 'assistant';
+    const isUnread = !isCurrentActive && message.role === "assistant";
 
     let targetConv = convs.find((c) => c.id === targetId);
     if (!targetConv) {
-      const newId = createUniqueId('conv');
+      const newId = createUniqueId("conv");
       targetConv = {
         id: newId,
         lessonSlug,
         languageId: state.currentLanguageId,
-        title: 'Chat',
+        title: "Chat",
         createdAt: Date.now(),
         updatedAt: Date.now(),
         messages: [message],
@@ -150,7 +144,6 @@ export const createChatSlice: StateCreator<AppState, [], [], ChatSlice> = (set, 
         [lessonSlug]: nextActiveId,
       },
     });
-    scheduleAutoPush(get().gistSyncSettings);
   },
 
   removeChatMessages: (lessonSlug: string, messageIds: string[], conversationId?: string) => {
@@ -176,7 +169,6 @@ export const createChatSlice: StateCreator<AppState, [], [], ChatSlice> = (set, 
         [lessonSlug]: convs,
       },
     });
-    scheduleAutoPush(get().gistSyncSettings);
   },
 
   clearChatHistory: (lessonSlug: string, conversationId?: string) => {
@@ -197,6 +189,5 @@ export const createChatSlice: StateCreator<AppState, [], [], ChatSlice> = (set, 
         [lessonSlug]: convs,
       },
     });
-    scheduleAutoPush(get().gistSyncSettings);
   },
 });

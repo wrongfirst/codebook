@@ -20,10 +20,3 @@ export interface CheatsheetSearchResult {
   score: number;
   positions: Set<number>;
 }
-
-export interface ScopeOption {
-  id: string;
-  label: string;
-  badge?: string;
-  isCurrent?: boolean;
-}

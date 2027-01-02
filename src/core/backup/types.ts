@@ -1,4 +1,4 @@
-import { AppState, ChatConversation, ChatMessage, ChatSettings, GistSyncSettings } from "../types";
+import { ChatConversation, ChatMessage, ChatSettings } from "../types";
 
 export interface MetadataPayload {
   version: number;
@@ -35,7 +35,6 @@ export interface ConversationsPayload {
 export interface SettingsPayload {
   vimMode: boolean;
   chatSettings: ChatSettings;
-  gistSyncSettings: GistSyncSettings;
   runnerMode?: "remote" | "wasm";
 }
 

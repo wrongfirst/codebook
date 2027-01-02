@@ -1,40 +1,19 @@
-import {
-  AppState,
-  ChatSettings,
-  GistSyncSettings,
-  defaultChatSettings,
-  defaultGistSyncSettings,
-} from "../../types";
-import { decryptSecret } from "../../crypto";
+import { AppState, ChatSettings, defaultChatSettings } from "../../types";
 import { ExportOptions, SettingsPayload } from "../types";
 
 export async function exportSettings(
   state: AppState,
-  options?: ExportOptions,
+  _options?: ExportOptions,
 ): Promise<SettingsPayload> {
-  const includeKeys = !!options?.includeKeys;
-
   // Clone chat settings
   const rawChat = state.chatSettings || defaultChatSettings;
   const chatSettings: ChatSettings = {
     enabled: !!rawChat.enabled,
   };
 
-  // Clone Gist sync settings
-  const rawSync = state.gistSyncSettings || defaultGistSyncSettings;
-  let gistSyncSettings: GistSyncSettings = {
-    ...rawSync,
-    token: "",
-  };
-
-  if (includeKeys && rawSync.token) {
-    gistSyncSettings.token = await decryptSecret(rawSync.token);
-  }
-
   return {
     vimMode: !!state.vimMode,
     chatSettings,
-    gistSyncSettings,
     runnerMode: state.runnerMode,
   };
 }
@@ -50,8 +29,7 @@ export function sanitizeSettings(raw: unknown, current: AppState): Partial<AppSt
     payload.runnerMode === "remote" ||
     payload.runnerMode === "wasm" ||
     (payload.editor && typeof payload.editor === "object") ||
-    (payload.chatSettings && typeof payload.chatSettings === "object") ||
-    (payload.gistSyncSettings && typeof payload.gistSyncSettings === "object");
+    (payload.chatSettings && typeof payload.chatSettings === "object");
 
   if (!hasSettingsData) {
     return {};
@@ -76,31 +54,6 @@ export function sanitizeSettings(raw: unknown, current: AppState): Partial<AppSt
     };
   }
 
-  let restoredGistSyncSettings = current.gistSyncSettings || defaultGistSyncSettings;
-  if (payload.gistSyncSettings && typeof payload.gistSyncSettings === "object") {
-    const rawSync = payload.gistSyncSettings;
-    restoredGistSyncSettings = {
-      enabled:
-        typeof rawSync.enabled === "boolean" ? rawSync.enabled : restoredGistSyncSettings.enabled,
-      token:
-        typeof rawSync.token === "string" && rawSync.token.trim()
-          ? rawSync.token.trim()
-          : restoredGistSyncSettings.token || "",
-      gistId:
-        typeof rawSync.gistId === "string"
-          ? rawSync.gistId.trim()
-          : restoredGistSyncSettings.gistId || "",
-      autoSync:
-        typeof rawSync.autoSync === "boolean"
-          ? rawSync.autoSync
-          : restoredGistSyncSettings.autoSync !== false,
-      lastSyncedAt:
-        typeof rawSync.lastSyncedAt === "number"
-          ? rawSync.lastSyncedAt
-          : restoredGistSyncSettings.lastSyncedAt,
-    };
-  }
-
   let restoredRunnerMode = current.runnerMode;
   if (payload.runnerMode === "remote" || payload.runnerMode === "wasm") {
     restoredRunnerMode = payload.runnerMode;
@@ -109,40 +62,6 @@ export function sanitizeSettings(raw: unknown, current: AppState): Partial<AppSt
   return {
     vimMode: restoredVimMode,
     chatSettings: restoredChatSettings,
-    gistSyncSettings: restoredGistSyncSettings,
     runnerMode: restoredRunnerMode,
-  };
-}
-
-export function mergeSettings(local: AppState, remote: SettingsPayload | any): Partial<AppState> {
-  const localChat = local.chatSettings || defaultChatSettings;
-  const remoteChat = remote.chatSettings || defaultChatSettings;
-
-  const mergedChatSettings: ChatSettings = {
-    enabled: typeof remoteChat.enabled === "boolean" ? remoteChat.enabled : localChat.enabled,
-  };
-
-  const localSync = local.gistSyncSettings || defaultGistSyncSettings;
-  const remoteSync = remote.gistSyncSettings || defaultGistSyncSettings;
-
-  const mergedSyncSettings: GistSyncSettings = {
-    ...remoteSync,
-    token: remoteSync.token || localSync.token || "",
-    gistId: localSync.gistId || remoteSync.gistId || "",
-    enabled: typeof remoteSync.enabled === "boolean" ? remoteSync.enabled : localSync.enabled,
-    autoSync: typeof remoteSync.autoSync === "boolean" ? remoteSync.autoSync : localSync.autoSync,
-  };
-
-  const remoteVimMode =
-    typeof (remote as any).vimMode === "boolean"
-      ? (remote as any).vimMode
-      : remote.editor && typeof remote.editor.vimMode === "boolean"
-        ? remote.editor.vimMode
-        : local.vimMode;
-
-  return {
-    vimMode: remoteVimMode,
-    chatSettings: mergedChatSettings,
-    gistSyncSettings: mergedSyncSettings,
   };
 }

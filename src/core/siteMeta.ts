@@ -85,11 +85,3 @@ export function resolveDirectoryUrl(
 
   return "";
 }
-
-export function resolveProjectUrl(config: Pick<SiteConfig, "project_url">): string {
-  const raw =
-    typeof config.project_url === "string" && config.project_url.trim()
-      ? config.project_url.trim()
-      : "https://github.com";
-  return raw.replace(/\/+$/, "");
-}

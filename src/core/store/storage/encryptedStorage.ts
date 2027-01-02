@@ -1,52 +1,17 @@
 // src/core/store/storage/encryptedStorage.ts
 import { StateStorage } from "zustand/middleware";
-import { encryptSecret } from "../../crypto";
 
 let writeQueue: Promise<void> = Promise.resolve();
-let writesSuppressed = false;
-
-export function clearPersistedStorage(name: string): void {
-  writesSuppressed = true;
-  localStorage.removeItem(name);
-}
 
 export function flushPersistedStorage(): Promise<void> {
   return writeQueue;
 }
 
-async function encryptIfNeeded(secret: string): Promise<string> {
-  if (!secret) return "";
-  if (secret.startsWith("enc:v1:")) return secret;
-  return encryptSecret(secret);
-}
-
-async function processWrite(name: string, value: string): Promise<void> {
-  if (writesSuppressed) return;
+function processWrite(name: string, value: string): void {
   try {
-    const parsed = JSON.parse(value);
-    const hasSyncSettings = Boolean(parsed?.state?.gistSyncSettings);
-
-    if (hasSyncSettings) {
-      const ss = { ...parsed.state.gistSyncSettings };
-      if (ss.token) {
-        ss.token = await encryptIfNeeded(ss.token);
-      }
-      parsed.state.gistSyncSettings = ss;
-
-      if (writesSuppressed) return;
-      localStorage.setItem(name, JSON.stringify(parsed));
-      return;
-    }
-
-    if (writesSuppressed) return;
     localStorage.setItem(name, value);
   } catch {
-    if (writesSuppressed) return;
-    try {
-      localStorage.setItem(name, value);
-    } catch {
-      // Non-fatal if localStorage is full or disabled
-    }
+    // Non-fatal if localStorage is full or disabled
   }
 }
 
@@ -56,7 +21,6 @@ export const syncStateStorage: StateStorage = {
   },
 
   setItem: (name: string, value: string): void => {
-    if (writesSuppressed) return;
     // Chain writes sequentially to prevent out-of-order execution / race conditions
     writeQueue = writeQueue
       .then(() => processWrite(name, value))

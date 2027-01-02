@@ -1,5 +1,5 @@
 import "./input.css";
-import { store, ensureSettingsDecrypted } from "./core/store";
+import { store } from "./core/store";
 import {
   exercises,
   curriculum,
@@ -501,17 +501,3 @@ const ensureChatPanelLoaded = () => {
 unsubChatBootstrap = store.subscribe(ensureChatPanelLoaded);
 unsubChatAuthBootstrap = useAuthStore.subscribe(ensureChatPanelLoaded);
 ensureChatPanelLoaded();
-
-//kick off background credential decryption and startup sync (non-blocking, lazy-loaded when sync/OAuth is active)
-ensureSettingsDecrypted(store)
-  .then(() => {
-    const { gistSyncSettings } = store.getState();
-    const hasOAuthCode = new URLSearchParams(window.location.search).has("code");
-    const hasSyncConfig = Boolean(gistSyncSettings?.enabled && gistSyncSettings?.token);
-    if (hasOAuthCode || hasSyncConfig) {
-      return import("./core/sync/syncManager").then((m) => m.runStartupSync());
-    }
-  })
-  .catch((err) => {
-    console.warn("[main] Startup decryption or sync check failed:", err);
-  });

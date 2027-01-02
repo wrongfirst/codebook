@@ -1,13 +1,10 @@
 // src/core/store/storage/userSettingsStorage.ts
-import { encryptSecret } from "../../crypto";
 import {
   ChatSettings,
-  GistAuthSettings,
   LastCompletedInfo,
   LastVisitedInfo,
   UserSettings,
   defaultChatSettings,
-  defaultGistAuthSettings,
 } from "../../types";
 
 export const USER_SETTINGS_KEY = "user_settings";
@@ -26,15 +23,6 @@ function sanitizeChatSettingsFromRaw(raw: unknown): ChatSettings | undefined {
 
   return {
     enabled: typeof raw.enabled === "boolean" ? raw.enabled : defaultChatSettings.enabled,
-  };
-}
-
-function sanitizeGistAuthFromRaw(raw: unknown): GistAuthSettings | undefined {
-  if (!isPlainObject(raw)) return undefined;
-  return {
-    enabled: typeof raw.enabled === "boolean" ? raw.enabled : defaultGistAuthSettings.enabled,
-    token: typeof raw.token === "string" ? raw.token.trim() : defaultGistAuthSettings.token,
-    autoSync: typeof raw.autoSync === "boolean" ? raw.autoSync : defaultGistAuthSettings.autoSync,
   };
 }
 
@@ -82,10 +70,6 @@ function hasMeaningfulChatConfig(cs: ChatSettings): boolean {
   return Boolean(cs.enabled);
 }
 
-function hasMeaningfulGistAuth(auth: GistAuthSettings): boolean {
-  return Boolean(auth.enabled || auth.token.trim() || auth.autoSync === false);
-}
-
 function clonePatch(patch: Partial<UserSettings>): Partial<UserSettings> {
   const cloned: Partial<UserSettings> = {};
   if (typeof patch.version === "number") {
@@ -103,9 +87,6 @@ function clonePatch(patch: Partial<UserSettings>): Partial<UserSettings> {
   if (patch.chatSettings) {
     cloned.chatSettings = { enabled: !!patch.chatSettings.enabled };
   }
-  if (patch.gistAuth) {
-    cloned.gistAuth = { ...patch.gistAuth };
-  }
   if (patch.lastVisited) {
     cloned.lastVisited = { ...patch.lastVisited };
   }
@@ -117,12 +98,6 @@ function clonePatch(patch: Partial<UserSettings>): Partial<UserSettings> {
     };
   }
   return cloned;
-}
-
-async function encryptIfNeeded(secret: string): Promise<string> {
-  if (!secret) return "";
-  if (secret.startsWith("enc:v1:")) return secret;
-  return encryptSecret(secret);
 }
 
 /**
@@ -167,10 +142,6 @@ export function readUserSettings(): Partial<UserSettings> {
   if (chatSettings) {
     result.chatSettings = chatSettings;
   }
-  const gistAuth = sanitizeGistAuthFromRaw(raw.gistAuth);
-  if (gistAuth) {
-    result.gistAuth = gistAuth;
-  }
   const lastVisited = sanitizeLastVisitedFromRaw(raw.lastVisited);
   if (lastVisited) {
     result.lastVisited = lastVisited;
@@ -193,14 +164,6 @@ async function processUserSettingsPatch(patch: Partial<UserSettings>): Promise<v
       encryptedPatch.chatSettings = { enabled: !!patch.chatSettings.enabled };
     }
 
-    if (patch.gistAuth) {
-      const ga: GistAuthSettings = {
-        ...patch.gistAuth,
-        token: await encryptIfNeeded(patch.gistAuth.token || ""),
-      };
-      encryptedPatch.gistAuth = ga;
-    }
-
     if (userSettingsWritesSuppressed) return;
 
     // Merge-on-write invariant: always re-read raw JSON right before writing so unknown keys
@@ -221,13 +184,6 @@ async function processUserSettingsPatch(patch: Partial<UserSettings>): Promise<v
       merged.chatSettings = {
         ...existingRaw.chatSettings,
         ...encryptedPatch.chatSettings,
-      };
-    }
-
-    if (isPlainObject(existingRaw.gistAuth) && isPlainObject(encryptedPatch.gistAuth)) {
-      merged.gistAuth = {
-        ...existingRaw.gistAuth,
-        ...encryptedPatch.gistAuth,
       };
     }
 
@@ -307,14 +263,6 @@ export function migrateLegacySettingsToUserSettings(
     }
   }
 
-  // 3. Migrate gistAuth (enabled, token, autoSync) from legacy gistSyncSettings when absent in user_settings
-  if (existingRaw.gistAuth === undefined && isPlainObject(legacyState.gistSyncSettings)) {
-    const legacyAuth = sanitizeGistAuthFromRaw(legacyState.gistSyncSettings);
-    if (legacyAuth && hasMeaningfulGistAuth(legacyAuth)) {
-      migrationPatch.gistAuth = legacyAuth;
-    }
-  }
-
   if (Object.keys(migrationPatch).length > 0) {
     writeUserSettingsPatch(migrationPatch);
     return {
@@ -356,21 +304,6 @@ export function clearLastCompletedForSite(siteSlug: string): void {
     .catch((err) => {
       console.warn("[user_settings] Error during queued clear:", err);
     });
-}
-
-/**
- * Suppresses subsequent writes to `user_settings` and removes it from localStorage.
- * Used when the user explicitly opts in to clearing shared settings.
- */
-export function clearUserSettingsStorage(): void {
-  userSettingsWritesSuppressed = true;
-  try {
-    if (typeof localStorage !== "undefined") {
-      localStorage.removeItem(USER_SETTINGS_KEY);
-    }
-  } catch {
-    // Non-fatal if localStorage is disabled
-  }
 }
 
 export function flushUserSettingsStorage(): Promise<void> {

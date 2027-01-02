@@ -4,8 +4,6 @@ import { flushPersistedStorage } from "../core/store/storage/encryptedStorage";
 import { flushUserSettingsStorage } from "../core/store/storage/userSettingsStorage";
 import { isFeatureEnabled } from "../core/features";
 import { abortAllStreams } from "./chatPanel";
-import { pushToGist } from "../core/sync/syncManager";
-import { Effect } from "effect";
 import { createModal, type ModalController } from "./modal";
 
 export interface ConfirmDialogOptions {
@@ -53,11 +51,6 @@ export function openResetProgressDialog() {
       if (isFeatureEnabled("cloud")) {
         const { pushCloudProgress } = await import("../core/sync/cloudSync");
         await pushCloudProgress();
-      }
-
-      const { gistSyncSettings } = store.getState();
-      if (gistSyncSettings?.enabled && gistSyncSettings?.gistId && gistSyncSettings?.token) {
-        await Effect.runPromise(pushToGist().pipe(Effect.ignoreLogged));
       }
 
       await Promise.all([flushPersistedStorage(), flushUserSettingsStorage()]);

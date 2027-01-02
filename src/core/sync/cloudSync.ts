@@ -19,17 +19,8 @@ let syncState: CloudSyncState = {
   error: null,
 };
 
-const listeners = new Set<(state: CloudSyncState) => void>();
-
-export function subscribeCloudSync(listener: (state: CloudSyncState) => void): () => void {
-  listeners.add(listener);
-  listener(syncState);
-  return () => listeners.delete(listener);
-}
-
 function updateSyncState(patch: Partial<CloudSyncState>): void {
   syncState = { ...syncState, ...patch };
-  listeners.forEach((l) => l(syncState));
 }
 
 let debounceTimer: ReturnType<typeof setTimeout> | null = null;

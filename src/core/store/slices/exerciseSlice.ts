@@ -1,16 +1,15 @@
 // src/core/store/slices/exerciseSlice.ts
-import { StateCreator } from 'zustand/vanilla';
-import { exercises, getExerciseDisplayTitle } from '../../../exercises/exercise-registry';
-import { defaultLanguageId } from '../../../languages/language-registry';
-import { SITE_SLUG, SITE_TITLE } from '../../siteConfig';
-import { AppState, Exercise, ExerciseSlice, LastCompletedInfo, LastVisitedInfo } from '../../types';
-import { scheduleAutoPush, triggerImmediatePush } from '../../sync/syncTriggers';
+import { StateCreator } from "zustand/vanilla";
+import { exercises, getExerciseDisplayTitle } from "../../../exercises/exercise-registry";
+import { defaultLanguageId } from "../../../languages/language-registry";
+import { SITE_SLUG, SITE_TITLE } from "../../siteConfig";
+import { AppState, Exercise, ExerciseSlice, LastCompletedInfo, LastVisitedInfo } from "../../types";
 
-const initialExerciseSlug = exercises[0]?.id || '';
+const initialExerciseSlug = exercises[0]?.id || "";
 
 function findNextUncompletedExercise(
   completedSlug: string,
-  completedSlugs: string[]
+  completedSlugs: string[],
 ): Exercise | undefined {
   const completedSet = new Set(completedSlugs);
   const currentIndex = exercises.findIndex((ex) => ex.id === completedSlug);
@@ -28,7 +27,7 @@ function findNextUncompletedExercise(
 
 export const createExerciseSlice: StateCreator<AppState, [], [], ExerciseSlice> = (set, get) => ({
   activeLessonSlug: initialExerciseSlug,
-  activeLessonTitle: initialExerciseSlug ? getExerciseDisplayTitle(initialExerciseSlug) : '',
+  activeLessonTitle: initialExerciseSlug ? getExerciseDisplayTitle(initialExerciseSlug) : "",
   exerciseCount: exercises.length,
   currentLanguageId: defaultLanguageId,
   completedSlugs: [],
@@ -56,7 +55,6 @@ export const createExerciseSlice: StateCreator<AppState, [], [], ExerciseSlice> 
       set({ lastCompleted });
     } else {
       set({ completedSlugs: nextCompletedSlugs, lastCompleted });
-      triggerImmediatePush(get().gistSyncSettings);
     }
   },
 
@@ -106,9 +104,8 @@ export const createExerciseSlice: StateCreator<AppState, [], [], ExerciseSlice> 
     const now = Date.now();
     set({
       userCode: { ...get().userCode, [key]: code },
-      userCodeTimestamps: { ...(get().userCodeTimestamps || {}), [key]: now },
+      userCodeTimestamps: { ...get().userCodeTimestamps, [key]: now },
     });
-    scheduleAutoPush(get().gistSyncSettings);
   },
 
   getUserCode: (lessonSlug: string, languageId: string) => {
@@ -119,6 +116,5 @@ export const createExerciseSlice: StateCreator<AppState, [], [], ExerciseSlice> 
 
   setVimMode: (enabled: boolean) => {
     set({ vimMode: enabled });
-    scheduleAutoPush(get().gistSyncSettings);
   },
 });

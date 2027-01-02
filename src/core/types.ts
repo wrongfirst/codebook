@@ -86,38 +86,6 @@ export const defaultChatSettings: ChatSettings = {
   enabled: false,
 };
 
-export interface GistAuthSettings {
-  enabled: boolean;
-  token: string;
-  autoSync: boolean;
-}
-
-export const defaultGistAuthSettings: GistAuthSettings = {
-  enabled: false,
-  token: "",
-  autoSync: true,
-};
-
-export interface LocalGistSyncState {
-  gistId: string;
-  lastSyncedAt?: number;
-}
-
-export interface GistSyncSettings {
-  enabled: boolean;
-  token: string;
-  gistId: string;
-  autoSync: boolean;
-  lastSyncedAt?: number;
-}
-
-export const defaultGistSyncSettings: GistSyncSettings = {
-  enabled: false,
-  token: "",
-  gistId: "",
-  autoSync: true,
-};
-
 export interface LastVisitedInfo {
   siteSlug: string;
   siteTitle: string;
@@ -142,7 +110,6 @@ export interface UserSettings {
   cloudSyncEnabled?: boolean;
   preferredLanguage?: string;
   chatSettings: ChatSettings;
-  gistAuth: GistAuthSettings;
   lastVisited?: LastVisitedInfo;
   lastCompleted?: LastCompletedInfo;
 }
@@ -157,7 +124,6 @@ export interface PersistedInstanceState {
   userCodeTimestamps?: Record<string, number>;
   chatConversations: Record<string, ChatConversation[]>;
   activeConversationId: Record<string, string>;
-  gistSync: LocalGistSyncState;
 }
 
 export type RunnerMode = "remote" | "wasm";
@@ -209,15 +175,9 @@ export interface SettingsSlice {
   setRunnerMode?: (mode: RunnerMode) => void;
 }
 
-export interface SyncSlice {
-  gistSyncSettings: GistSyncSettings;
-  setGistSyncSettings: (settings: Partial<GistSyncSettings>) => void;
-  unlinkGist: () => void;
-}
-
 export interface BackupSlice {
   resetProgress: () => void;
   restoreBackup: (backupState: Partial<AppState>) => void;
 }
 
-export type AppState = ExerciseSlice & ChatSlice & SettingsSlice & SyncSlice & BackupSlice;
+export type AppState = ExerciseSlice & ChatSlice & SettingsSlice & BackupSlice;

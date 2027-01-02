@@ -8,7 +8,6 @@ import {
   RunnerMode,
   SettingsSlice,
 } from "../../types";
-import { scheduleAutoPush } from "../../sync/syncTriggers";
 
 export const createSettingsSlice: StateCreator<AppState, [], [], SettingsSlice> = (set, get) => ({
   chatSettings: defaultChatSettings,
@@ -21,7 +20,6 @@ export const createSettingsSlice: StateCreator<AppState, [], [], SettingsSlice> 
   setChatSettings: (newSettings: Partial<ChatSettings>) => {
     const current = get().chatSettings;
     set({ chatSettings: { ...current, ...newSettings } });
-    scheduleAutoPush(get().gistSyncSettings);
   },
 
   setCloudSyncEnabled: (enabled: boolean) => {
@@ -42,6 +40,5 @@ export const createSettingsSlice: StateCreator<AppState, [], [], SettingsSlice> 
 
   setRunnerMode: (mode: RunnerMode) => {
     set({ runnerMode: mode });
-    scheduleAutoPush();
   },
 });

@@ -1,17 +1,9 @@
 import { createStore } from "zustand/vanilla";
 import { persist, createJSONStorage } from "zustand/middleware";
-import {
-  AppState,
-  GistSyncSettings,
-  PersistedInstanceState,
-  UserSettings,
-  defaultChatSettings,
-  defaultGistAuthSettings,
-} from "./types";
+import { AppState, PersistedInstanceState, UserSettings, defaultChatSettings } from "./types";
 import { createExerciseSlice } from "./store/slices/exerciseSlice";
 import { createChatSlice } from "./store/slices/chatSlice";
 import { createSettingsSlice } from "./store/slices/settingsSlice";
-import { createSyncSlice } from "./store/slices/syncSlice";
 import { getInitialProgressState, sanitizeBackupData } from "./store/backup";
 import { sanitizeLessons } from "./backup/modules/lessonsModule";
 import { sanitizeConversations } from "./backup/modules/conversationsModule";
@@ -23,11 +15,6 @@ import {
   migrateLegacySettingsToUserSettings,
   writeUserSettingsPatch,
 } from "./store/storage/userSettingsStorage";
-import {
-  decryptStoredSettings,
-  ensureSettingsDecrypted,
-  registerDecryptionStore,
-} from "./store/storage/decryptSettings";
 import { SITE_SLUG } from "./siteConfig";
 import {
   exercises,
@@ -62,35 +49,12 @@ function resolveInitialLanguageId(
   return defaultLanguageId;
 }
 
-function resolveLocalGistSync(rawPersisted: Record<string, unknown> | undefined): {
-  gistId: string;
-  lastSyncedAt?: number;
-} {
-  const rawLocal = isRecord(rawPersisted?.gistSync)
-    ? rawPersisted.gistSync
-    : isRecord(rawPersisted?.gistSyncSettings)
-      ? rawPersisted.gistSyncSettings
-      : undefined;
-
-  const gistId = typeof rawLocal?.gistId === "string" ? rawLocal.gistId.trim() : "";
-  const lastSyncedAt =
-    typeof rawLocal?.lastSyncedAt === "number" && Number.isFinite(rawLocal.lastSyncedAt)
-      ? rawLocal.lastSyncedAt
-      : undefined;
-
-  return {
-    gistId,
-    ...(lastSyncedAt !== undefined ? { lastSyncedAt } : {}),
-  };
-}
-
 export const store = createStore<AppState>()(
   persist(
     (set, get, api) => ({
       ...createExerciseSlice(set, get, api),
       ...createChatSlice(set, get, api),
       ...createSettingsSlice(set, get, api),
-      ...createSyncSlice(set, get, api),
 
       resetProgress: () => {
         const shouldClearLastCompleted = get().lastCompleted?.siteSlug === SITE_SLUG;
@@ -118,12 +82,6 @@ export const store = createStore<AppState>()(
         userCodeTimestamps: state.userCodeTimestamps,
         chatConversations: state.chatConversations,
         activeConversationId: state.activeConversationId,
-        gistSync: {
-          gistId: state.gistSyncSettings?.gistId || "",
-          ...(typeof state.gistSyncSettings?.lastSyncedAt === "number"
-            ? { lastSyncedAt: state.gistSyncSettings.lastSyncedAt }
-            : {}),
-        },
       }),
       merge: (persistedState, currentState): AppState => {
         const rawPersisted = isRecord(persistedState) ? persistedState : undefined;
@@ -140,16 +98,6 @@ export const store = createStore<AppState>()(
             : currentState.activeLessonSlug || exercises[0]?.id || "";
         const activeLessonTitle = activeLessonSlug ? getExerciseDisplayTitle(activeLessonSlug) : "";
         const currentLanguageId = resolveInitialLanguageId(rawPersisted, shared.preferredLanguage);
-
-        const gistAuth = shared.gistAuth || defaultGistAuthSettings;
-        const localGist = resolveLocalGistSync(rawPersisted);
-        const gistSyncSettings: GistSyncSettings = {
-          enabled: gistAuth.enabled,
-          token: gistAuth.token,
-          autoSync: gistAuth.autoSync,
-          gistId: localGist.gistId,
-          ...(localGist.lastSyncedAt !== undefined ? { lastSyncedAt: localGist.lastSyncedAt } : {}),
-        };
 
         return {
           ...currentState,
@@ -168,7 +116,6 @@ export const store = createStore<AppState>()(
           preferredLanguage: shared.preferredLanguage,
           lastVisited: shared.lastVisited,
           lastCompleted: shared.lastCompleted,
-          gistSyncSettings,
         };
       },
     },
@@ -197,22 +144,6 @@ store.subscribe((state, prevState) => {
     patch.chatSettings = state.chatSettings;
   }
 
-  const prevSync = prevState.gistSyncSettings;
-  const nextSync = state.gistSyncSettings;
-  if (
-    nextSync &&
-    (!prevSync ||
-      nextSync.enabled !== prevSync.enabled ||
-      nextSync.token !== prevSync.token ||
-      nextSync.autoSync !== prevSync.autoSync)
-  ) {
-    patch.gistAuth = {
-      enabled: nextSync.enabled,
-      token: nextSync.token,
-      autoSync: nextSync.autoSync,
-    };
-  }
-
   if (state.lastVisited !== prevState.lastVisited && state.lastVisited) {
     patch.lastVisited = state.lastVisited;
   }
@@ -226,8 +157,6 @@ store.subscribe((state, prevState) => {
   }
 });
 
-registerDecryptionStore(store);
-
 // Ensure exerciseCount, activeLessonTitle, and shared lastVisited are persisted on boot
 const initialHashSlug = typeof window !== "undefined" ? window.location.hash.slice(1) : "";
 const resolvedInitialSlug =
@@ -239,4 +168,4 @@ if (resolvedInitialSlug && isValidExerciseId(resolvedInitialSlug)) {
 }
 
 export * from "./types";
-export { USER_SETTINGS_KEY, decryptStoredSettings, ensureSettingsDecrypted };
+export { USER_SETTINGS_KEY };
