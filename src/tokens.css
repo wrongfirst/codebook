@@ -2,7 +2,7 @@
 :root {
   /* theme colors (light) */
   --color-brand: #fe640b;
-  --bg-app: #eff1f5;
+  --bg-app: #ebf0f0;
   --bg-surface: #e5ebea;
   --bg-subbar: #dce5e4;
   --bg-editor: #ebf0f0;
@@ -31,7 +31,7 @@
     --color-brand: #fe640b;
     --bg-app: #1e1e2e;
     --bg-surface: #181825;
-    --bg-subbar: #222231;
+    --bg-subbar: #13131d;
     --bg-editor: #161622;
     --bg-output: #161622;
     --fg-primary: #cdd6f4;

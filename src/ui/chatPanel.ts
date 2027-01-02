@@ -1,13 +1,15 @@
-import { elements } from '../core/elements';
-import { store, ChatMessage, ChatConversation } from '../core/store';
-import { ICONS } from './icons';
-import { parseChatMarkdown, escapeHtml } from '../core/markdown';
-import { renderMath } from '../core/math';
-import { createUniqueId } from '../core/id';
-import { copyToClipboardSafe } from '../core/clipboard';
-import { streamCompletion, StreamStatus, generateConversationTitle } from '../core/chat/client';
-import { flushAutoSave } from '../core/editor';
-import { Effect, Stream, Fiber, Cause, Exit, Option } from 'effect';
+import { elements } from "../core/elements";
+import { store, ChatMessage, ChatConversation } from "../core/store";
+import { isFeatureEnabled } from "../core/features";
+import { isProUser } from "../core/auth/authStore";
+import { ICONS } from "./icons";
+import { parseChatMarkdown, escapeHtml } from "../core/markdown";
+import { renderMath } from "../core/math";
+import { createUniqueId } from "../core/id";
+import { copyToClipboardSafe } from "../core/clipboard";
+import { streamCompletion, StreamStatus, generateConversationTitle } from "../core/chat/client";
+import { flushAutoSave } from "../core/editor";
+import { Effect, Stream, Fiber, Cause, Exit, Option } from "effect";
 
 interface QuickStart {
   id: string;
@@ -16,10 +18,26 @@ interface QuickStart {
 }
 
 const DEFAULT_QUICK_CHIPS: QuickStart[] = [
-  { id: 'hint', label: 'Hint', prompt: 'Can you give me a subtle hint on how to approach this problem?' },
-  { id: 'explain-error', label: 'Explain error', prompt: 'Can you explain the error in the output and what might be causing it?' },
-  { id: 'guide-approach', label: 'Guide approach', prompt: 'How should I structure my logic for this exercise?' },
-  { id: 'review-code', label: 'Review code', prompt: 'Can you review my current code and point out potential issues?' },
+  {
+    id: "hint",
+    label: "Hint",
+    prompt: "Can you give me a subtle hint on how to approach this problem?",
+  },
+  {
+    id: "explain-error",
+    label: "Explain error",
+    prompt: "Can you explain the error in the output and what might be causing it?",
+  },
+  {
+    id: "guide-approach",
+    label: "Guide approach",
+    prompt: "How should I structure my logic for this exercise?",
+  },
+  {
+    id: "review-code",
+    label: "Review code",
+    prompt: "Can you review my current code and point out potential issues?",
+  },
 ];
 
 interface ActiveStreamSession {
@@ -40,8 +58,8 @@ function flushAndInterruptSession(convId: string, session: ActiveStreamSession):
     const { content: partialContent } = extractAndStripTitle(session.accumulatedText);
     if (partialContent.trim()) {
       const assistantMsg: ChatMessage = {
-        id: createUniqueId('msg'),
-        role: 'assistant',
+        id: createUniqueId("msg"),
+        role: "assistant",
         content: partialContent,
         timestamp: Date.now(),
       };
@@ -87,9 +105,9 @@ export function initChatPanel() {
   // Collapse conversation on initial load unless an active stream is running
   const initExId = store.getState().activeLessonSlug;
   const initConvs = store.getState().chatConversations[initExId] || [];
-  const initStreaming = initConvs.find(c => activeStreams.has(c.id));
+  const initStreaming = initConvs.find((c) => activeStreams.has(c.id));
   if (!initStreaming) {
-    store.getState().setActiveConversation(initExId, '');
+    store.getState().setActiveConversation(initExId, "");
   }
 
   ensureActiveConversation();
@@ -113,25 +131,21 @@ export function initChatPanel() {
       const state = store.getState();
       const currentExId = state.activeLessonSlug;
       const currentLangId = state.currentLanguageId;
-      const cs = state.chatSettings;
-      const chatEnabled = !!cs?.enabled;
-
       // Toggle panel visibility if chat enabled state changed
-      if (chatEnabled !== lastChatEnabledState) {
-        lastChatEnabledState = chatEnabled;
-        syncPanelVisibility();
-      }
+      syncPanelVisibility();
 
-      const isExerciseChanged = lastRenderedExerciseId === null || currentExId !== lastRenderedExerciseId;
-      const isLanguageChanged = lastRenderedLanguageId !== null && currentLangId !== lastRenderedLanguageId;
+      const isExerciseChanged =
+        lastRenderedExerciseId === null || currentExId !== lastRenderedExerciseId;
+      const isLanguageChanged =
+        lastRenderedLanguageId !== null && currentLangId !== lastRenderedLanguageId;
 
       if (isExerciseChanged || isLanguageChanged) {
         const currentConvs = state.chatConversations[currentExId] || [];
-        const streamingConv = currentConvs.find(c => activeStreams.has(c.id));
+        const streamingConv = currentConvs.find((c) => activeStreams.has(c.id));
         if (streamingConv) {
           store.getState().setActiveConversation(currentExId, streamingConv.id);
         } else {
-          store.getState().setActiveConversation(currentExId, '');
+          store.getState().setActiveConversation(currentExId, "");
         }
       }
 
@@ -149,7 +163,13 @@ export function initChatPanel() {
       const isConvsChanged = currentConvs !== lastRenderedConvs;
 
       // Re-render tabs & messages if exercise, conversation, tabs list, or messages changed
-      if (isExerciseChanged || isLanguageChanged || isConvChanged || isMessagesChanged || isConvsChanged) {
+      if (
+        isExerciseChanged ||
+        isLanguageChanged ||
+        isConvChanged ||
+        isMessagesChanged ||
+        isConvsChanged
+      ) {
         if (isExerciseChanged) {
           // Reset scroll position to top of problem description
           if (elements.chat.scrollContainer) {
@@ -171,11 +191,11 @@ export function initChatPanel() {
             if (activeSession.accumulatedText) {
               appendStreamingToken(
                 activeSession.accumulatedText,
-                activeSession.status === 'connecting' ? 'Connecting...' : 'Thinking...'
+                activeSession.status === "connecting" ? "Connecting..." : "Thinking...",
               );
             } else {
               showStreamingPlaceholder(
-                activeSession.status === 'connecting' ? 'Connecting...' : 'Thinking...'
+                activeSession.status === "connecting" ? "Connecting..." : "Thinking...",
               );
             }
           }
@@ -194,43 +214,47 @@ function ensureActiveConversation() {
 
   if (convs.length > 0) {
     const activeId = state.activeConversationId[currentExId];
-    if (activeId && !convs.some(c => c.id === activeId)) {
-      store.getState().setActiveConversation(currentExId, '');
+    if (activeId && !convs.some((c) => c.id === activeId)) {
+      store.getState().setActiveConversation(currentExId, "");
     }
   }
 }
 
+function isChatPanelVisible(): boolean {
+  return Boolean(
+    store.getState().chatSettings?.enabled && isFeatureEnabled("cloud") && isProUser(),
+  );
+}
+
 function syncPanelVisibility() {
-  const cs = store.getState().chatSettings;
-  const isEnabled = !!cs?.enabled;
+  const isEnabled = !!store.getState().chatSettings?.enabled;
+  if (isEnabled === lastChatEnabledState) return;
+  lastChatEnabledState = isEnabled;
 
   if (elements.chat.section) {
     if (isEnabled) {
-      elements.chat.section.classList.remove('hidden');
+      elements.chat.section.classList.remove("hidden");
     } else {
-      elements.chat.section.classList.add('hidden');
+      elements.chat.section.classList.add("hidden");
     }
   }
 
   if (elements.chat.inputContainer) {
     if (isEnabled) {
-      elements.chat.inputContainer.classList.remove('hidden');
-      elements.chat.inputContainer.classList.add('flex');
+      elements.chat.inputContainer.classList.remove("hidden");
+      elements.chat.inputContainer.classList.add("flex");
     } else {
-      elements.chat.inputContainer.classList.remove('flex');
-      elements.chat.inputContainer.classList.add('hidden');
+      elements.chat.inputContainer.classList.remove("flex");
+      elements.chat.inputContainer.classList.add("hidden");
     }
   }
 }
 
-
 export function focusChatInput() {
-  const cs = store.getState().chatSettings;
-  if (cs?.enabled && elements.chat.input) {
+  if (isChatPanelVisible() && elements.chat.input) {
     elements.chat.input.focus();
   }
 }
-
 
 function renderConversationTabs() {
   const container = elements.chat.tabsContainer;
@@ -241,42 +265,44 @@ function renderConversationTabs() {
   const currentExId = state.activeLessonSlug;
   const convs: ChatConversation[] = state.chatConversations[currentExId] || [];
   lastRenderedConvs = convs;
-  const activeId = state.activeConversationId[currentExId] || '';
+  const activeId = state.activeConversationId[currentExId] || "";
 
   // Toggle plus button visibility: only visible if a conversation has started (has messages) or multiple tabs exist
-  const canAddNewTab = convs.some(c => c.messages.length > 0) || convs.length > 1;
+  const canAddNewTab = convs.some((c) => c.messages.length > 0) || convs.length > 1;
   if (newTabBtn) {
-    newTabBtn.classList.toggle('hidden', !canAddNewTab);
+    newTabBtn.classList.toggle("hidden", !canAddNewTab);
   }
 
   if (convs.length === 0) {
-    container.innerHTML = '';
+    container.innerHTML = "";
     return;
   }
 
-  container.innerHTML = convs.map((conv) => {
-    const isActive = conv.id === activeId;
-    const title = conv.title || 'Chat';
-    const isStreaming = activeStreams.has(conv.id);
-    const isRenaming = activeRenames.has(conv.id);
-    const hasUnread = !isActive && !!conv.unread;
-    const showDot = isRenaming || (!isActive && (hasUnread || isStreaming));
-    const dotTooltip = isRenaming
-      ? 'Generating title...'
-      : isStreaming
-        ? 'Generating response...'
-        : 'Unread message';
+  container.innerHTML = convs
+    .map((conv) => {
+      const isActive = conv.id === activeId;
+      const title = conv.title || "Chat";
+      const isStreaming = activeStreams.has(conv.id);
+      const isRenaming = activeRenames.has(conv.id);
+      const hasUnread = !isActive && !!conv.unread;
+      const showDot = isRenaming || (!isActive && (hasUnread || isStreaming));
+      const dotTooltip = isRenaming
+        ? "Generating title..."
+        : isStreaming
+          ? "Generating response..."
+          : "Unread message";
 
-    const baseClasses = "group relative flex items-center gap-1.5 h-[var(--ctrl-sm)] pl-2.5 pr-1 text-[11px] rounded transition-all cursor-pointer select-none shrink-0 border";
-    const activeClasses = isActive
-      ? "bg-bg-app border-border-default text-fg-primary font-semibold shadow-xs"
-      : "bg-transparent border-border-default/50 hover:border-border-default hover:bg-bg-app/60 text-fg-muted hover:text-fg-primary";
+      const baseClasses =
+        "group relative flex items-center gap-1.5 h-[var(--ctrl-sm)] pl-2.5 pr-1 text-[11px] rounded transition-all cursor-pointer select-none shrink-0 border";
+      const activeClasses = isActive
+        ? "bg-bg-app border-border-default text-fg-primary font-semibold shadow-xs"
+        : "bg-transparent border-border-default/50 hover:border-border-default hover:bg-bg-app/60 text-fg-muted hover:text-fg-primary";
 
-    return `
+      return `
       <div data-conv-id="${conv.id}"
         class="chat-tab-item ${baseClasses} ${activeClasses}"
         title="${escapeHtml(title)} (${conv.languageId})">
-        ${showDot ? `<span class="w-1.5 h-1.5 rounded-full bg-brand shrink-0 ${isStreaming || isRenaming ? 'animate-pulse' : ''}" title="${dotTooltip}"></span>` : ''}
+        ${showDot ? `<span class="w-1.5 h-1.5 rounded-full bg-brand shrink-0 ${isStreaming || isRenaming ? "animate-pulse" : ""}" title="${dotTooltip}"></span>` : ""}
         <span class="truncate max-w-20 sm:max-w-28">${escapeHtml(title)}</span>
         <button type="button"
           data-close-conv-id="${conv.id}"
@@ -286,30 +312,31 @@ function renderConversationTabs() {
         </button>
       </div>
     `;
-  }).join('');
+    })
+    .join("");
 
   // Bind tab selection & close events
-  container.querySelectorAll<HTMLElement>('.chat-tab-item').forEach(tabEl => {
-    const convId = tabEl.getAttribute('data-conv-id');
+  container.querySelectorAll<HTMLElement>(".chat-tab-item").forEach((tabEl) => {
+    const convId = tabEl.getAttribute("data-conv-id");
     if (!convId) return;
 
-    tabEl.addEventListener('click', (e) => {
+    tabEl.addEventListener("click", (e) => {
       // Don't switch if clicking the close button
-      if ((e.target as HTMLElement).closest('.chat-tab-close-btn')) return;
+      if ((e.target as HTMLElement).closest(".chat-tab-close-btn")) return;
       if (convId === activeId) {
         // Toggle collapse if clicking the currently open tab
-        store.getState().setActiveConversation(currentExId, '');
+        store.getState().setActiveConversation(currentExId, "");
       } else {
         store.getState().setActiveConversation(currentExId, convId);
       }
     });
   });
 
-  container.querySelectorAll<HTMLButtonElement>('.chat-tab-close-btn').forEach(btn => {
-    const convId = btn.getAttribute('data-close-conv-id');
+  container.querySelectorAll<HTMLButtonElement>(".chat-tab-close-btn").forEach((btn) => {
+    const convId = btn.getAttribute("data-close-conv-id");
     if (!convId) return;
 
-    btn.addEventListener('click', (e) => {
+    btn.addEventListener("click", (e) => {
       e.stopPropagation();
       abortCurrentGeneration(convId);
       store.getState().deleteConversation(currentExId, convId);
@@ -325,9 +352,15 @@ function renderConversationTabs() {
     const edgeOffset = 24;
 
     if (tabRect.left < containerRect.left + edgeOffset) {
-      container.scrollBy({ left: tabRect.left - (containerRect.left + edgeOffset), behavior: 'smooth' });
+      container.scrollBy({
+        left: tabRect.left - (containerRect.left + edgeOffset),
+        behavior: "smooth",
+      });
     } else if (tabRect.right > containerRect.right - edgeOffset) {
-      container.scrollBy({ left: tabRect.right - (containerRect.right - edgeOffset), behavior: 'smooth' });
+      container.scrollBy({
+        left: tabRect.right - (containerRect.right - edgeOffset),
+        behavior: "smooth",
+      });
     }
   }
 
@@ -348,30 +381,34 @@ function updateTabScrollHints() {
   const hasLeftOverflow = scrollLeft > 2;
   const hasRightOverflow = maxScroll > 2 && scrollLeft < maxScroll - 2;
 
-  fadeLeft.classList.toggle('opacity-0', !hasLeftOverflow);
-  fadeLeft.classList.toggle('opacity-100', hasLeftOverflow);
+  fadeLeft.classList.toggle("opacity-0", !hasLeftOverflow);
+  fadeLeft.classList.toggle("opacity-100", hasLeftOverflow);
 
-  fadeRight.classList.toggle('opacity-0', !hasRightOverflow);
-  fadeRight.classList.toggle('opacity-100', hasRightOverflow);
+  fadeRight.classList.toggle("opacity-0", !hasRightOverflow);
+  fadeRight.classList.toggle("opacity-100", hasRightOverflow);
 }
 
 function renderQuickChips(chips: QuickStart[] = DEFAULT_QUICK_CHIPS) {
   const container = elements.chat.quickChips;
   if (!container) return;
 
-  container.innerHTML = chips.map(chip => `
+  container.innerHTML = chips
+    .map(
+      (chip) => `
     <button type="button"
       data-chip-id="${chip.id}"
       class="ai-quick-chip h-[var(--ctrl-sm)] px-2.5 inline-flex items-center text-[11px] font-medium rounded bg-bg-app hover:bg-border-default hover:text-fg-primary transition-colors whitespace-nowrap cursor-pointer shrink-0">
       ${escapeHtml(chip.label)}
     </button>
-  `).join('');
+  `,
+    )
+    .join("");
 
-  const chipButtons = container.querySelectorAll<HTMLButtonElement>('.ai-quick-chip');
-  chipButtons.forEach(button => {
-    button.addEventListener('click', () => {
-      const chipId = button.getAttribute('data-chip-id');
-      const targetChip = chips.find(c => c.id === chipId);
+  const chipButtons = container.querySelectorAll<HTMLButtonElement>(".ai-quick-chip");
+  chipButtons.forEach((button) => {
+    button.addEventListener("click", () => {
+      const chipId = button.getAttribute("data-chip-id");
+      const targetChip = chips.find((c) => c.id === chipId);
       if (targetChip) {
         handleQuickChipClick(targetChip);
       }
@@ -387,7 +424,10 @@ function handleQuickChipClick(chip: QuickStart) {
 
   if (!activeConv) {
     store.getState().createConversation(currentExId, currentLangId, chip.label);
-  } else if ((!activeConv.title || activeConv.title === 'Chat') && activeConv.messages.length === 0) {
+  } else if (
+    (!activeConv.title || activeConv.title === "Chat") &&
+    activeConv.messages.length === 0
+  ) {
     store.getState().updateConversationTitle(currentExId, activeConv.id, chip.label);
   }
 
@@ -421,12 +461,13 @@ function renderChatMessages() {
     return;
   }
 
-  container.innerHTML = messages.map(msg => {
-    const isUser = msg.role === 'user';
-    const timeStr = formatMessageTime(msg.timestamp);
+  container.innerHTML = messages
+    .map((msg) => {
+      const isUser = msg.role === "user";
+      const timeStr = formatMessageTime(msg.timestamp);
 
-    if (isUser) {
-      return `
+      if (isUser) {
+        return `
         <div class="space-y-1" data-message-id="${msg.id}">
           <div class="flex items-center gap-2 text-[10px] text-fg-muted">
             <span class="font-bold text-brand uppercase tracking-wider">You</span>
@@ -434,12 +475,12 @@ function renderChatMessages() {
             <span>${timeStr}</span>
           </div>
           <div class="text-[length:var(--text-chat-body)] text-fg-primary leading-relaxed pl-2.5 border-l-2 border-brand/50">
-            ${escapeHtml(msg.content).replace(/\n/g, '<br>')}
+            ${escapeHtml(msg.content).replace(/\n/g, "<br>")}
           </div>
         </div>
       `;
-    } else if (msg.isError) {
-      return `
+      } else if (msg.isError) {
+        return `
         <div class="space-y-1" data-message-id="${msg.id}">
           <div class="flex items-center gap-2 text-[10px] text-fg-muted">
             <span class="font-bold text-fg-muted uppercase tracking-wider">Rubber Duck</span>
@@ -447,7 +488,7 @@ function renderChatMessages() {
             <span>${timeStr}</span>
           </div>
           <div class="flex items-center justify-between gap-2 text-[length:var(--text-chat-body)] text-fg-muted leading-relaxed pl-2.5 border-l-2 border-border-default">
-            <span>${escapeHtml(msg.content).replace(/\n/g, '<br>')}</span>
+            <span>${escapeHtml(msg.content).replace(/\n/g, "<br>")}</span>
             <button type="button"
               data-retry-error-id="${msg.id}"
               class="chat-retry-btn shrink-0 inline-flex items-center gap-1 text-xs text-brand hover:underline transition-colors cursor-pointer">
@@ -457,9 +498,9 @@ function renderChatMessages() {
           </div>
         </div>
       `;
-    } else {
-      const parsedHtml = parseChatMarkdown(msg.content);
-      return `
+      } else {
+        const parsedHtml = parseChatMarkdown(msg.content);
+        return `
         <div class="space-y-1" data-message-id="${msg.id}">
           <div class="flex items-center gap-2 text-[10px] text-fg-muted">
             <span class="font-bold text-fg-muted uppercase tracking-wider">Rubber Duck</span>
@@ -471,23 +512,24 @@ function renderChatMessages() {
           </div>
         </div>
       `;
-    }
-  }).join('');
+      }
+    })
+    .join("");
 
   // Render KaTeX if auto-render is available in global scope
   renderMath(container);
 }
 
-function showStreamingPlaceholder(statusText: string = 'Connecting...') {
+function showStreamingPlaceholder(statusText: string = "Connecting...") {
   const container = elements.chat.messages;
   if (!container) return;
 
-  const existing = container.querySelector('#chat-streaming-wrapper');
+  const existing = container.querySelector("#chat-streaming-wrapper");
   if (existing) existing.remove();
 
-  const bubbleWrapper = document.createElement('div');
-  bubbleWrapper.id = 'chat-streaming-wrapper';
-  bubbleWrapper.className = 'space-y-1';
+  const bubbleWrapper = document.createElement("div");
+  bubbleWrapper.id = "chat-streaming-wrapper";
+  bubbleWrapper.className = "space-y-1";
   bubbleWrapper.innerHTML = `
     <div class="flex items-center gap-2 text-[10px] text-fg-muted">
       <span class="font-bold text-fg-muted uppercase tracking-wider">Rubber Duck</span>
@@ -502,7 +544,7 @@ function showStreamingPlaceholder(statusText: string = 'Connecting...') {
 }
 
 function updateStreamingStatus(statusText: string) {
-  const statusEl = document.getElementById('chat-streaming-status');
+  const statusEl = document.getElementById("chat-streaming-status");
   if (statusEl) {
     statusEl.textContent = statusText;
   }
@@ -512,7 +554,10 @@ function extractAndStripTitle(text: string): { title: string | null; content: st
   // Check for complete <title>...</title> tag near the beginning
   const titleMatch = text.match(/^\s*<title>([^<]*)<\/title>\s*/i);
   if (titleMatch) {
-    const title = titleMatch[1].trim().replace(/[#*_`]/g, '').slice(0, 24);
+    const title = titleMatch[1]
+      .trim()
+      .replace(/[#*_`]/g, "")
+      .slice(0, 24);
     const content = text.slice(titleMatch[0].length);
     return { title: title || null, content };
   }
@@ -520,12 +565,12 @@ function extractAndStripTitle(text: string): { title: string | null; content: st
   // If text starts with an incomplete <title...> tag while streaming, hold back until closing </title>
   const partialTagMatch = text.match(/^\s*<title[^>]*>(.*)$/i);
   if (partialTagMatch) {
-    return { title: null, content: '' };
+    return { title: null, content: "" };
   }
 
   // If text starts with partial opening '<tit...', hide until tag resolves
   if (/^\s*<t(i(t(l(e)?)?)?)?$/i.test(text)) {
-    return { title: null, content: '' };
+    return { title: null, content: "" };
   }
 
   return { title: null, content: text };
@@ -537,14 +582,14 @@ function appendStreamingToken(partialContent: string, statusText?: string) {
 
   const { content } = extractAndStripTitle(partialContent);
   if (!content.trim()) {
-    showStreamingPlaceholder(statusText || 'Thinking...');
+    showStreamingPlaceholder(statusText || "Thinking...");
     return;
   }
 
-  let streamBubble = container.querySelector<HTMLElement>('#chat-streaming-bubble');
+  let streamBubble = container.querySelector<HTMLElement>("#chat-streaming-bubble");
   if (!streamBubble) {
-    showStreamingPlaceholder(statusText || 'Thinking...');
-    streamBubble = container.querySelector<HTMLElement>('#chat-streaming-bubble');
+    showStreamingPlaceholder(statusText || "Thinking...");
+    streamBubble = container.querySelector<HTMLElement>("#chat-streaming-bubble");
   }
 
   if (statusText) {
@@ -561,28 +606,36 @@ function appendStreamingToken(partialContent: string, statusText?: string) {
 
 function bindPanelEvents() {
   // New conversation tab button
-  elements.chat.newTabBtn?.addEventListener('click', () => {
+  elements.chat.newTabBtn?.addEventListener("click", () => {
     const state = store.getState();
     const currentExId = state.activeLessonSlug;
     const currentLangId = state.currentLanguageId;
-    store.getState().createConversation(currentExId, currentLangId, 'Chat');
+    store.getState().createConversation(currentExId, currentLangId, "Chat");
   });
 
   // Tabs container scroll & wheel listeners for smooth overflow navigation
   const tabsContainer = elements.chat.tabsContainer;
   if (tabsContainer) {
-    tabsContainer.addEventListener('scroll', () => {
-      updateTabScrollHints();
-    }, { passive: true });
+    tabsContainer.addEventListener(
+      "scroll",
+      () => {
+        updateTabScrollHints();
+      },
+      { passive: true },
+    );
 
-    tabsContainer.addEventListener('wheel', (e) => {
-      if (e.deltaY !== 0 && tabsContainer.scrollWidth > tabsContainer.clientWidth) {
-        e.preventDefault();
-        tabsContainer.scrollLeft += e.deltaY;
-      }
-    }, { passive: false });
+    tabsContainer.addEventListener(
+      "wheel",
+      (e) => {
+        if (e.deltaY !== 0 && tabsContainer.scrollWidth > tabsContainer.clientWidth) {
+          e.preventDefault();
+          tabsContainer.scrollLeft += e.deltaY;
+        }
+      },
+      { passive: false },
+    );
 
-    if (typeof ResizeObserver !== 'undefined') {
+    if (typeof ResizeObserver !== "undefined") {
       const resizeObserver = new ResizeObserver(() => {
         updateTabScrollHints();
       });
@@ -591,7 +644,7 @@ function bindPanelEvents() {
   }
 
   // Clear chat messages button
-  elements.chat.clearBtn?.addEventListener('click', () => {
+  elements.chat.clearBtn?.addEventListener("click", () => {
     const currentExId = store.getState().activeLessonSlug;
     const activeConv = store.getState().getActiveConversation(currentExId);
     if (activeConv) {
@@ -601,13 +654,15 @@ function bindPanelEvents() {
   });
 
   // Delegated safe copy handler for code blocks in chat
-  elements.chat.messages?.addEventListener('click', async (e) => {
-    const target = (e.target as HTMLElement).closest('.chat-copy-code-btn') as HTMLButtonElement | null;
+  elements.chat.messages?.addEventListener("click", async (e) => {
+    const target = (e.target as HTMLElement).closest(
+      ".chat-copy-code-btn",
+    ) as HTMLButtonElement | null;
     if (!target) return;
 
-    const container = target.closest('.code-block-container');
-    const codeEl = container?.querySelector('code');
-    const textToCopy = codeEl?.textContent || '';
+    const container = target.closest(".code-block-container");
+    const codeEl = container?.querySelector("code");
+    const textToCopy = codeEl?.textContent || "";
     if (!textToCopy) return;
 
     const success = await copyToClipboardSafe(textToCopy);
@@ -621,11 +676,13 @@ function bindPanelEvents() {
   });
 
   // Delegated retry handler for failed chat responses
-  elements.chat.messages?.addEventListener('click', (e) => {
-    const retryBtn = (e.target as HTMLElement).closest('.chat-retry-btn') as HTMLButtonElement | null;
+  elements.chat.messages?.addEventListener("click", (e) => {
+    const retryBtn = (e.target as HTMLElement).closest(
+      ".chat-retry-btn",
+    ) as HTMLButtonElement | null;
     if (!retryBtn) return;
 
-    const errorMsgId = retryBtn.getAttribute('data-retry-error-id');
+    const errorMsgId = retryBtn.getAttribute("data-retry-error-id");
     if (!errorMsgId) return;
 
     handleRetryFailedMessage(errorMsgId);
@@ -636,17 +693,17 @@ function bindPanelEvents() {
   const sendBtn = elements.chat.sendBtn;
 
   if (input) {
-    input.addEventListener('input', handleInputResize);
+    input.addEventListener("input", handleInputResize);
 
-    input.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
+    input.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
         e.preventDefault();
         submitUserMessage();
       }
     });
   }
 
-  sendBtn?.addEventListener('click', () => {
+  sendBtn?.addEventListener("click", () => {
     const currentExId = store.getState().activeLessonSlug;
     const activeConv = store.getState().getActiveConversation(currentExId);
     if (activeConv && activeStreams.has(activeConv.id)) {
@@ -661,7 +718,7 @@ function handleInputResize() {
   const input = elements.chat.input;
   if (!input) return;
 
-  input.style.height = 'auto';
+  input.style.height = "auto";
   const newHeight = Math.min(input.scrollHeight, 80);
   input.style.height = `${Math.max(20, newHeight)}px`;
 
@@ -679,16 +736,16 @@ function updateSendButtonState() {
 
   if (isStreaming) {
     sendBtn.innerHTML = ICONS.STOP;
-    sendBtn.title = 'Stop generating';
+    sendBtn.title = "Stop generating";
     sendBtn.disabled = false;
-    sendBtn.classList.add('bg-red-500', 'text-white');
-    sendBtn.classList.remove('bg-brand');
+    sendBtn.classList.add("bg-red-500", "text-white");
+    sendBtn.classList.remove("bg-brand");
   } else {
     sendBtn.innerHTML = ICONS.SEND;
-    sendBtn.title = 'Send Message';
+    sendBtn.title = "Send Message";
     sendBtn.disabled = !input?.value.trim();
-    sendBtn.classList.remove('bg-red-500');
-    sendBtn.classList.add('bg-brand');
+    sendBtn.classList.remove("bg-red-500");
+    sendBtn.classList.add("bg-brand");
   }
 }
 
@@ -713,19 +770,19 @@ function handleRetryFailedMessage(errorMsgId: string) {
   const activeConv = state.getActiveConversation(currentExId);
   if (!activeConv) return;
 
-  const errorMsgIndex = activeConv.messages.findIndex(m => m.id === errorMsgId);
+  const errorMsgIndex = activeConv.messages.findIndex((m) => m.id === errorMsgId);
   if (errorMsgIndex === -1) return;
 
   const errorMsg = activeConv.messages[errorMsgIndex];
 
   // Find associated user prompt to restore
-  let promptToRestore = errorMsg.failedPrompt || '';
+  let promptToRestore = errorMsg.failedPrompt || "";
   const messageIdsToRemove = [errorMsg.id];
 
   if (errorMsg.userMsgId) {
     messageIdsToRemove.push(errorMsg.userMsgId);
     if (!promptToRestore) {
-      const matchingUserMsg = activeConv.messages.find(m => m.id === errorMsg.userMsgId);
+      const matchingUserMsg = activeConv.messages.find((m) => m.id === errorMsg.userMsgId);
       if (matchingUserMsg) {
         promptToRestore = matchingUserMsg.content;
       }
@@ -733,7 +790,7 @@ function handleRetryFailedMessage(errorMsgId: string) {
   } else {
     // If userMsgId wasn't set, find the preceding user message
     for (let i = errorMsgIndex - 1; i >= 0; i--) {
-      if (activeConv.messages[i].role === 'user') {
+      if (activeConv.messages[i].role === "user") {
         messageIdsToRemove.push(activeConv.messages[i].id);
         if (!promptToRestore) {
           promptToRestore = activeConv.messages[i].content;
@@ -760,13 +817,20 @@ function handleRetryFailedMessage(errorMsgId: string) {
   scrollToBottom(true);
 }
 
-async function handleChatCommand(rawInput: string, currentExId: string, convId: string): Promise<boolean> {
+async function handleChatCommand(
+  rawInput: string,
+  currentExId: string,
+  convId: string,
+): Promise<boolean> {
   const trimmed = rawInput.trim();
   const renameMatch = trimmed.match(/^\/rename(?:\s+(.+))?$/i);
   if (renameMatch) {
     const manualTitle = renameMatch[1]?.trim();
     if (manualTitle) {
-      const sanitized = manualTitle.replace(/[#*_`]/g, '').trim().slice(0, 24);
+      const sanitized = manualTitle
+        .replace(/[#*_`]/g, "")
+        .trim()
+        .slice(0, 24);
       if (sanitized) {
         store.getState().updateConversationTitle(currentExId, convId, sanitized);
       }
@@ -815,12 +879,12 @@ async function submitUserMessage() {
       store.getState().setActiveConversation(currentExId, convs[0].id);
       activeConv = convs[0];
     } else {
-      const newConvId = store.getState().createConversation(currentExId, currentLangId, 'Chat');
+      const newConvId = store.getState().createConversation(currentExId, currentLangId, "Chat");
       activeConv = store.getState().getActiveConversation(currentExId) || {
         id: newConvId,
         lessonSlug: currentExId,
         languageId: currentLangId,
-        title: 'Chat',
+        title: "Chat",
         createdAt: Date.now(),
         updatedAt: Date.now(),
         messages: [],
@@ -831,10 +895,10 @@ async function submitUserMessage() {
   const convId = activeConv.id;
 
   // Intercept slash commands (e.g. /rename) without adding to message history
-  if (content.startsWith('/')) {
+  if (content.startsWith("/")) {
     const isCommandHandled = await handleChatCommand(content, currentExId, convId);
     if (isCommandHandled) {
-      input.value = '';
+      input.value = "";
       handleInputResize();
       return;
     }
@@ -850,8 +914,8 @@ async function submitUserMessage() {
 
   // Add user message to store
   const userMsg: ChatMessage = {
-    id: createUniqueId('msg'),
-    role: 'user',
+    id: createUniqueId("msg"),
+    role: "user",
     content,
     timestamp: Date.now(),
   };
@@ -859,7 +923,7 @@ async function submitUserMessage() {
   store.getState().addChatMessage(currentExId, userMsg, convId);
 
   // Clear input & reset height
-  input.value = '';
+  input.value = "";
   handleInputResize();
   renderChatMessages();
   scrollToBottom(true);
@@ -868,22 +932,24 @@ async function submitUserMessage() {
   const session: ActiveStreamSession = {
     lessonSlug: currentExId,
     conversationId: convId,
-    status: 'connecting',
-    accumulatedText: '',
+    status: "connecting",
+    accumulatedText: "",
   };
   activeStreams.set(convId, session);
 
   updateSendButtonState();
-  showStreamingPlaceholder('Connecting...');
+  showStreamingPlaceholder("Connecting...");
 
   const stream = streamCompletion({
     userPrompt: content,
     conversationId: convId,
     onStatus: (status: StreamStatus) => {
       session.status = status;
-      const currentActiveConv = store.getState().getActiveConversation(store.getState().activeLessonSlug);
+      const currentActiveConv = store
+        .getState()
+        .getActiveConversation(store.getState().activeLessonSlug);
       if (currentActiveConv?.id === convId) {
-        updateStreamingStatus(status === 'connecting' ? 'Connecting...' : 'Thinking...');
+        updateStreamingStatus(status === "connecting" ? "Connecting..." : "Thinking...");
       }
     },
   });
@@ -894,16 +960,20 @@ async function submitUserMessage() {
         session.accumulatedText += delta;
         const { title } = extractAndStripTitle(session.accumulatedText);
         if (title) {
-          const conv = store.getState().chatConversations[currentExId]?.find((c) => c.id === convId);
-          if (conv && (!conv.title || conv.title === 'Chat')) {
+          const conv = store
+            .getState()
+            .chatConversations[currentExId]?.find((c) => c.id === convId);
+          if (conv && (!conv.title || conv.title === "Chat")) {
             store.getState().updateConversationTitle(currentExId, convId, title);
           }
         }
-        const currentActiveConv = store.getState().getActiveConversation(store.getState().activeLessonSlug);
+        const currentActiveConv = store
+          .getState()
+          .getActiveConversation(store.getState().activeLessonSlug);
         if (currentActiveConv?.id === convId) {
           appendStreamingToken(session.accumulatedText);
         }
-      })
+      }),
     ),
     Stream.runDrain,
     Effect.onExit((exit) =>
@@ -914,17 +984,21 @@ async function submitUserMessage() {
           }
           session.flushed = true;
           if (Exit.isSuccess(exit)) {
-            const { title, content: assistantContent } = extractAndStripTitle(session.accumulatedText);
+            const { title, content: assistantContent } = extractAndStripTitle(
+              session.accumulatedText,
+            );
             if (title) {
-              const conv = store.getState().chatConversations[currentExId]?.find((c) => c.id === convId);
-              if (conv && (!conv.title || conv.title === 'Chat')) {
+              const conv = store
+                .getState()
+                .chatConversations[currentExId]?.find((c) => c.id === convId);
+              if (conv && (!conv.title || conv.title === "Chat")) {
                 store.getState().updateConversationTitle(currentExId, convId, title);
               }
             }
             if (assistantContent.trim()) {
               const assistantMsg: ChatMessage = {
-                id: createUniqueId('msg'),
-                role: 'assistant',
+                id: createUniqueId("msg"),
+                role: "assistant",
                 content: assistantContent,
                 timestamp: Date.now(),
               };
@@ -936,8 +1010,8 @@ async function submitUserMessage() {
               const { content: partialContent } = extractAndStripTitle(session.accumulatedText);
               if (partialContent.trim()) {
                 const assistantMsg: ChatMessage = {
-                  id: createUniqueId('msg'),
-                  role: 'assistant',
+                  id: createUniqueId("msg"),
+                  role: "assistant",
                   content: partialContent,
                   timestamp: Date.now(),
                 };
@@ -947,10 +1021,10 @@ async function submitUserMessage() {
               const failureOpt = Cause.failureOption(cause);
               const errorMsgText = Option.isSome(failureOpt)
                 ? (failureOpt.value as any).message || String(failureOpt.value)
-                : 'Failed to get response. Please check your API settings.';
+                : "Failed to get response. Please check your API settings.";
               const errorMsg: ChatMessage = {
-                id: createUniqueId('err'),
-                role: 'assistant',
+                id: createUniqueId("err"),
+                role: "assistant",
                 content: errorMsgText,
                 timestamp: Date.now(),
                 isError: true,
@@ -962,35 +1036,33 @@ async function submitUserMessage() {
           }
         } finally {
           activeStreams.delete(convId);
-          const currentActiveConv = store.getState().getActiveConversation(store.getState().activeLessonSlug);
+          const currentActiveConv = store
+            .getState()
+            .getActiveConversation(store.getState().activeLessonSlug);
           if (currentActiveConv?.id === convId) {
             updateSendButtonState();
             renderChatMessages();
             scrollToBottom(true);
           }
         }
-      })
-    )
+      }),
+    ),
   );
 
   session.fiber = Effect.runFork(streamEffect);
 }
-
 
 function scrollToBottom(smooth: boolean = true) {
   const scrollContainer = elements.chat.scrollContainer;
   if (scrollContainer) {
     scrollContainer.scrollTo({
       top: scrollContainer.scrollHeight,
-      behavior: smooth ? 'smooth' : 'auto',
+      behavior: smooth ? "smooth" : "auto",
     });
   }
 }
 
 function formatMessageTime(timestamp: number): string {
   const d = new Date(timestamp);
-  return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 }
-
-
-

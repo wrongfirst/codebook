@@ -1,4 +1,4 @@
-import { AppState, ChatConversation, ChatMessage, ChatSettings, GistSyncSettings } from '../types';
+import { ChatConversation, ChatMessage, ChatSettings } from "../types";
 
 export interface MetadataPayload {
   version: number;
@@ -25,7 +25,7 @@ export interface LessonsPayload {
 
 export type SavedChatMessage = ChatMessage;
 
-export type SavedConversation = Omit<ChatConversation, 'unread'>;
+export type SavedConversation = Omit<ChatConversation, "unread">;
 
 export interface ConversationsPayload {
   version: number;
@@ -35,7 +35,7 @@ export interface ConversationsPayload {
 export interface SettingsPayload {
   vimMode: boolean;
   chatSettings: ChatSettings;
-  gistSyncSettings: GistSyncSettings;
+  runnerMode?: "remote" | "wasm";
 }
 
 export interface ModularBackupPayload {
@@ -48,4 +48,3 @@ export interface ModularBackupPayload {
 export interface ExportOptions {
   includeKeys?: boolean;
 }
-

@@ -1,25 +1,30 @@
-import { siteConfig } from '../core/siteConfig';
-import type { Extension } from '@codemirror/state';
-import type { CodeRunner } from '../core/types';
-import type { LanguageMetadata } from './types';
+import { siteConfig } from "../core/siteConfig";
+import type { Extension } from "@codemirror/state";
+import type { CodeRunner } from "../core/types";
+import type { LanguageMetadata } from "./types";
+import { createRemoteRunnerAdapter } from "./remote-adapter";
 
 // Discover metadata synchronously for immediate UI rendering
-const metadataModules = import.meta.glob<{ metadata?: LanguageMetadata; default?: LanguageMetadata }>(
-  './*/metadata.ts',
-  { eager: true }
-);
+const metadataModules = import.meta.glob<{
+  metadata?: LanguageMetadata;
+  default?: LanguageMetadata;
+}>("./*/metadata.ts", { eager: true });
 
 // Discover adapters, syntax, and linters lazily (loaded on-demand for active language)
-const adapterModules = import.meta.glob<{ runner?: CodeRunner; default?: CodeRunner;[key: string]: any }>(
-  './*/adapter.ts'
-);
+const adapterModules = import.meta.glob<{
+  runner?: CodeRunner;
+  default?: CodeRunner;
+  [key: string]: any;
+}>("./*/adapter.ts");
 
-const syntaxModules = import.meta.glob<{ syntaxExtension?: Extension; lintExtension?: Extension; default?: Extension }>(
-  './*/syntax.ts'
-);
+const syntaxModules = import.meta.glob<{
+  syntaxExtension?: Extension;
+  lintExtension?: Extension;
+  default?: Extension;
+}>("./*/syntax.ts");
 
 const linterModules = import.meta.glob<{ lintExtension?: Extension; default?: Extension }>(
-  './*/linter.ts'
+  "./*/linter.ts",
 );
 
 // Maps for metadata, syntax, and linters
@@ -38,6 +43,7 @@ for (const path in metadataModules) {
   if (metadata) {
     metadataMap.set(langId, metadata);
   }
+
 }
 
 // Extract site config for enabled languages & default language
@@ -46,25 +52,27 @@ const allDiscoveredIds = Array.from(metadataMap.keys());
 
 const rawLanguages: string[] = Array.isArray(config.languages)
   ? config.languages
-  : (config.default_language ? [config.default_language] : allDiscoveredIds);
+  : config.default_language
+    ? [config.default_language]
+    : allDiscoveredIds;
 
-export const enabledLanguageIds = rawLanguages.filter(id => metadataMap.has(id));
+export const enabledLanguageIds = rawLanguages.filter((id) => metadataMap.has(id));
 
 export const defaultLanguageId: string =
   config.default_language ||
-  (enabledLanguageIds.length > 0 ? enabledLanguageIds[0] : (allDiscoveredIds[0] || ''));
+  (enabledLanguageIds.length > 0 ? enabledLanguageIds[0] : allDiscoveredIds[0] || "");
 
 // Cache for loaded CodeRunner instances and pending load promises
 const runnerCache = new Map<string, CodeRunner>();
 const runnerLoadPromises = new Map<string, Promise<CodeRunner>>();
 
 export function isMobileDevice(): boolean {
-  if (typeof window === 'undefined' || typeof navigator === 'undefined') return false;
+  if (typeof window === "undefined" || typeof navigator === "undefined") return false;
 
   const nav = navigator as any;
 
   // 1. Direct hardware memory constraint detection (devices with <= 4GB RAM)
-  if (typeof nav.deviceMemory === 'number' && nav.deviceMemory <= 4) {
+  if (typeof nav.deviceMemory === "number" && nav.deviceMemory <= 4) {
     return true;
   }
 
@@ -74,15 +82,15 @@ export function isMobileDevice(): boolean {
   }
 
   // 3. Media Query (coarse touch pointer + mobile viewport)
-  if (typeof window.matchMedia === 'function') {
-    const isTouch = window.matchMedia('(pointer: coarse)').matches;
-    const isMobileWidth = window.matchMedia('(max-width: 768px)').matches;
+  if (typeof window.matchMedia === "function") {
+    const isTouch = window.matchMedia("(pointer: coarse)").matches;
+    const isMobileWidth = window.matchMedia("(max-width: 768px)").matches;
     if (isTouch && isMobileWidth) return true;
   }
 
   // 4. Fallback touch and screen check
-  const isSmallScreen = typeof window.innerWidth === 'number' && window.innerWidth <= 768;
-  const hasTouch = typeof nav.maxTouchPoints === 'number' && nav.maxTouchPoints > 1;
+  const isSmallScreen = typeof window.innerWidth === "number" && window.innerWidth <= 768;
+  const hasTouch = typeof nav.maxTouchPoints === "number" && nav.maxTouchPoints > 1;
   return isSmallScreen && hasTouch;
 }
 
@@ -105,7 +113,7 @@ function terminateRunner(id: string): void {
   }
 
   const runner = runnerCache.get(id);
-  if (runner && typeof runner.terminate === 'function') {
+  if (runner && typeof runner.terminate === "function") {
     try {
       runner.terminate();
     } catch (err) {
@@ -116,7 +124,7 @@ function terminateRunner(id: string): void {
 
 export function notifyLanguageActivated(id: string): void {
   const meta = metadataMap.get(id);
-  if (!meta || meta.weight !== 'heavy') return;
+  if (!meta || meta.weight !== "heavy") return;
 
   // 1. Cancel any pending eviction timer for this re-activated language
   if (evictionTimers.has(id)) {
@@ -153,7 +161,7 @@ export function notifyLanguageActivated(id: string): void {
 
 export function getEnabledLanguages(): LanguageMetadata[] {
   return enabledLanguageIds
-    .map(id => metadataMap.get(id))
+    .map((id) => metadataMap.get(id))
     .filter((meta): meta is LanguageMetadata => meta !== undefined);
 }
 
@@ -180,7 +188,7 @@ export async function loadLanguageRunner(id: string): Promise<CodeRunner> {
   if (!enabledLanguageIds.includes(id)) {
     throw new Error(
       `Language '${id}' is not enabled in site.toml.\n` +
-      `Enabled languages: ${enabledLanguageIds.join(', ')}`
+        `Enabled languages: ${enabledLanguageIds.join(", ")}`,
     );
   }
 
@@ -196,22 +204,25 @@ export async function loadLanguageRunner(id: string): Promise<CodeRunner> {
   const importFn = adapterModules[adapterPath];
   if (!importFn) {
     throw new Error(
-      `Adapter module for language '${id}' is not registered under 'src/languages/${id}/adapter.ts'.`
+      `Adapter module for language '${id}' is not registered under 'src/languages/${id}/adapter.ts'.`,
     );
   }
 
-  const promise = importFn().then((adapterMod) => {
-    const runner = adapterMod.runner || adapterMod.default || Object.values(adapterMod)[0];
-    if (!runner) {
-      throw new Error(`Failed to find CodeRunner export in 'src/languages/${id}/adapter.ts'.`);
-    }
-    runnerCache.set(id, runner);
-    runnerLoadPromises.delete(id);
-    return runner;
-  }).catch((err) => {
-    runnerLoadPromises.delete(id);
-    throw err;
-  });
+  const promise = importFn()
+    .then((adapterMod) => {
+      const rawRunner = adapterMod.runner || adapterMod.default || Object.values(adapterMod)[0];
+      if (!rawRunner) {
+        throw new Error(`Failed to find CodeRunner export in 'src/languages/${id}/adapter.ts'.`);
+      }
+      const runner = createRemoteRunnerAdapter(id, rawRunner);
+      runnerCache.set(id, runner);
+      runnerLoadPromises.delete(id);
+      return runner;
+    })
+    .catch((err) => {
+      runnerLoadPromises.delete(id);
+      throw err;
+    });
 
   runnerLoadPromises.set(id, promise);
   return promise;
@@ -260,22 +271,22 @@ export async function loadLanguageExtension(id: string): Promise<Extension> {
   return extensions;
 }
 
-const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 const prefetchedUrls = new Set<string>();
 
 function prefetchUrl(url: string): void {
-  if (!url || prefetchedUrls.has(url) || typeof document === 'undefined') return;
+  if (!url || prefetchedUrls.has(url) || typeof document === "undefined") return;
   prefetchedUrls.add(url);
   try {
-    if ('fetch' in window) {
-      fetch(url, { mode: 'cors', priority: 'low' as any }).catch(() => { });
+    if ("fetch" in window) {
+      fetch(url, { mode: "cors", priority: "low" as any }).catch(() => {});
     } else {
-      const link = document.createElement('link');
-      link.rel = 'prefetch';
+      const link = document.createElement("link");
+      link.rel = "prefetch";
       link.href = url;
       document.head.appendChild(link);
     }
-  } catch { }
+  } catch {}
 }
 
 let isPrefetching = false;
@@ -289,7 +300,7 @@ export async function prefetchInactiveLanguageAssets(activeLangId?: string): Pro
   isPrefetching = true;
 
   const activeId = activeLangId || defaultLanguageId;
-  const otherLangIds = enabledLanguageIds.filter(id => id !== activeId);
+  const otherLangIds = enabledLanguageIds.filter((id) => id !== activeId);
 
   for (const langId of otherLangIds) {
     try {
@@ -299,7 +310,7 @@ export async function prefetchInactiveLanguageAssets(activeLangId?: string): Pro
       const adapterPath = `./${langId}/adapter.ts`;
       const importFn = adapterModules[adapterPath];
       if (importFn) {
-        await importFn().catch(() => { });
+        await importFn().catch(() => {});
       }
 
       // 2. Prefetch heavy external CDN compiler scripts declared in metadata
@@ -314,4 +325,3 @@ export async function prefetchInactiveLanguageAssets(activeLangId?: string): Pro
     }
   }
 }
-

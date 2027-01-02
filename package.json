@@ -1,18 +1,26 @@
 {
   "name": "app",
-  "type": "module",
   "private": true,
+  "type": "module",
   "scripts": {
     "clean": "rm -rf dist",
     "check": "tsc --noEmit",
-    "build": "npm run clean && npm run check && vite build",
-    "dev": "vite",
+    "check:server": "tsc -p tsconfig.server.json --noEmit",
+    "build": "pnpm run clean && pnpm run check && vp build",
+    "dev": "vp dev",
+    "dev:worker": "wrangler dev -c wrangler.api.jsonc --port 8787 --var RESEND_API_KEY:\"$(secret-tool lookup service wrongfirst key resend_api_key 2>/dev/null || true)\"",
     "serve": "node server.mjs",
+    "test": "vp test run",
     "deploy": "node scripts/deploy.ts",
     "create:instance": "node scripts/create-instance.ts",
     "sync:instances": "node scripts/sync-instances.ts",
     "sync:tokens": "node scripts/sync-tokens.ts",
-    "prune:deployments": "node scripts/prune-deployments.ts"
+    "prune:deployments": "node scripts/prune-deployments.ts",
+    "db:migrate:local": "wrangler d1 migrations apply wrongfirst-next --local -c wrangler.api.jsonc",
+    "db:reset:local": "rm -rf .wrangler/state/v3/d1 && pnpm run db:migrate:local",
+    "db:migrate:staging": "CLOUDFLARE_ACCOUNT_ID=3519a01b37f2fd8a3837212fb89c1073 wrangler d1 migrations apply wrongfirst-next --remote -c wrangler.api.jsonc --env staging",
+    "db:migrate:prod": "CLOUDFLARE_ACCOUNT_ID=3519a01b37f2fd8a3837212fb89c1073 wrangler d1 migrations apply wrongfirst --remote -c wrangler.api.jsonc --env production",
+    "prepare": "vp config"
   },
   "dependencies": {
     "@astral-sh/ruff-wasm-web": "^0.9.10",
@@ -36,12 +44,15 @@
     "effect": "^3.22.2",
     "fzf": "^0.5.2",
     "highlight.js": "^11.12.0",
+    "hono": "^4.13.11",
     "marked": "^17.0.6",
     "pyodide": "^314.0.3",
     "yaml": "^2.7.0",
     "zustand": "^5.0.13"
   },
   "devDependencies": {
+    "@cloudflare/vite-plugin": "^1.70.1",
+    "@cloudflare/workers-types": "^5.20260930.1",
     "@tailwindcss/typography": "^0.5.19",
     "@tailwindcss/vite": "^4.3.3",
     "@types/dompurify": "^3.0.5",
@@ -50,7 +61,8 @@
     "terser": "^5.49.0",
     "toml": "^5.0.0",
     "typescript": "^7.0.2",
-    "vite": "^8.1.5",
+    "vite": "catalog:",
+    "vite-plus": "catalog:",
     "wrangler": "^4.148.0"
   }
 }

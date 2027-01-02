@@ -1,14 +1,18 @@
-import { AppState } from '../../types';
-import { LessonProgressItem, LessonsPayload } from '../types';
-import { isValidExerciseId, exercises, getExerciseDisplayTitle } from '../../../exercises/exercise-registry';
-import { enabledLanguageIds } from '../../../languages/language-registry';
+import { AppState } from "../../types";
+import { LessonProgressItem, LessonsPayload } from "../types";
+import {
+  isValidExerciseId,
+  exercises,
+  getExerciseDisplayTitle,
+} from "../../../exercises/exercise-registry";
+import { enabledLanguageIds } from "../../../languages/language-registry";
 
 export function exportLessons(state: AppState): LessonsPayload {
   const lessonMap = new Map<string, { completed: boolean; code: Record<string, string> }>();
 
   // 1. Index completed lesson slugs
   for (const id of state.completedSlugs || []) {
-    if (!id || typeof id !== 'string') continue;
+    if (!id || typeof id !== "string") continue;
     const cleanSlug = id.trim();
     if (!isValidExerciseId(cleanSlug)) continue;
     if (!lessonMap.has(cleanSlug)) {
@@ -20,9 +24,9 @@ export function exportLessons(state: AppState): LessonsPayload {
 
   // 2. Index user code per lesson and language
   for (const [compoundKey, code] of Object.entries(state.userCode || {})) {
-    if (!compoundKey || typeof code !== 'string') continue;
+    if (!compoundKey || typeof code !== "string") continue;
 
-    const colonIdx = compoundKey.indexOf(':');
+    const colonIdx = compoundKey.indexOf(":");
     if (colonIdx !== -1) {
       const rawLesson = compoundKey.slice(0, colonIdx).trim();
       const langId = compoundKey.slice(colonIdx + 1).trim();
@@ -61,35 +65,35 @@ export function exportLessons(state: AppState): LessonsPayload {
 
   const activeLessonSlug = isValidExerciseId(state.activeLessonSlug)
     ? state.activeLessonSlug
-    : exercises[0]?.id || '';
+    : exercises[0]?.id || "";
 
   return {
     version: 1,
     activeLessonSlug,
-    activeLanguageId: state.currentLanguageId || '',
+    activeLanguageId: state.currentLanguageId || "",
     lessons,
   };
 }
 
 export function sanitizeLessons(raw: unknown, current: AppState): Partial<AppState> {
-  if (!raw || typeof raw !== 'object') {
+  if (!raw || typeof raw !== "object") {
     return {};
   }
   const payload = raw as any;
 
   const rawActiveLesson =
-    typeof payload.activeLessonSlug === 'string' && isValidExerciseId(payload.activeLessonSlug)
+    typeof payload.activeLessonSlug === "string" && isValidExerciseId(payload.activeLessonSlug)
       ? payload.activeLessonSlug
       : isValidExerciseId(current.activeLessonSlug)
         ? current.activeLessonSlug
-        : exercises[0]?.id || '';
+        : exercises[0]?.id || "";
 
   const candidateLang =
-    typeof payload.activeLanguageId === 'string' && payload.activeLanguageId.trim()
+    typeof payload.activeLanguageId === "string" && payload.activeLanguageId.trim()
       ? payload.activeLanguageId.trim()
-      : typeof payload.currentLanguageId === 'string' && payload.currentLanguageId.trim()
+      : typeof payload.currentLanguageId === "string" && payload.currentLanguageId.trim()
         ? payload.currentLanguageId.trim()
-        : '';
+        : "";
 
   const resolvedActiveLang =
     candidateLang && (enabledLanguageIds.length === 0 || enabledLanguageIds.includes(candidateLang))
@@ -102,19 +106,19 @@ export function sanitizeLessons(raw: unknown, current: AppState): Partial<AppSta
 
   if (Array.isArray(payload.lessons)) {
     for (const item of payload.lessons) {
-      if (!item || typeof item !== 'object') continue;
-      const lessonSlug = String(item.slug || '').trim();
+      if (!item || typeof item !== "object") continue;
+      const lessonSlug = String(item.slug || "").trim();
       if (!isValidExerciseId(lessonSlug)) continue;
 
       if (item.completed) {
         completedSet.add(lessonSlug);
       }
 
-      const itemUpdatedAt = typeof item.updatedAt === 'number' ? item.updatedAt : 0;
+      const itemUpdatedAt = typeof item.updatedAt === "number" ? item.updatedAt : 0;
 
-      if (item.code && typeof item.code === 'object') {
+      if (item.code && typeof item.code === "object") {
         for (const [langId, codeStr] of Object.entries(item.code)) {
-          if (typeof codeStr === 'string' && codeStr.trim()) {
+          if (typeof codeStr === "string" && codeStr.trim()) {
             const key = `${lessonSlug}:${langId}`;
             userCode[key] = codeStr;
             if (itemUpdatedAt > 0) {
@@ -127,16 +131,16 @@ export function sanitizeLessons(raw: unknown, current: AppState): Partial<AppSta
   } else {
     if (Array.isArray(payload.completedSlugs)) {
       for (const id of payload.completedSlugs) {
-        if (typeof id === 'string' && isValidExerciseId(id.trim())) {
+        if (typeof id === "string" && isValidExerciseId(id.trim())) {
           completedSet.add(id.trim());
         }
       }
     }
 
-    if (payload.userCode && typeof payload.userCode === 'object') {
+    if (payload.userCode && typeof payload.userCode === "object") {
       for (const [key, code] of Object.entries(payload.userCode)) {
-        if (typeof key === 'string' && typeof code === 'string' && code.trim()) {
-          const colonIdx = key.indexOf(':');
+        if (typeof key === "string" && typeof code === "string" && code.trim()) {
+          const colonIdx = key.indexOf(":");
           if (colonIdx !== -1) {
             const lessonSlug = key.slice(0, colonIdx).trim();
             const langId = key.slice(colonIdx + 1).trim();
@@ -148,9 +152,9 @@ export function sanitizeLessons(raw: unknown, current: AppState): Partial<AppSta
       }
     }
 
-    if (payload.userCodeTimestamps && typeof payload.userCodeTimestamps === 'object') {
+    if (payload.userCodeTimestamps && typeof payload.userCodeTimestamps === "object") {
       for (const [key, ts] of Object.entries(payload.userCodeTimestamps)) {
-        if (typeof key === 'string' && typeof ts === 'number' && ts > 0) {
+        if (typeof key === "string" && typeof ts === "number" && ts > 0) {
           userCodeTimestamps[key] = ts;
         }
       }
@@ -159,7 +163,7 @@ export function sanitizeLessons(raw: unknown, current: AppState): Partial<AppSta
 
   return {
     activeLessonSlug: rawActiveLesson,
-    activeLessonTitle: rawActiveLesson ? getExerciseDisplayTitle(rawActiveLesson) : '',
+    activeLessonTitle: rawActiveLesson ? getExerciseDisplayTitle(rawActiveLesson) : "",
     exerciseCount: exercises.length,
     currentLanguageId: resolvedActiveLang,
     completedSlugs: Array.from(completedSet),
@@ -167,45 +171,3 @@ export function sanitizeLessons(raw: unknown, current: AppState): Partial<AppSta
     userCodeTimestamps,
   };
 }
-
-export function mergeLessons(local: AppState, remote: LessonsPayload | any): Partial<AppState> {
-  const sanitizedRemote = sanitizeLessons(remote, local);
-
-  const localCompleted = Array.isArray(local.completedSlugs) ? local.completedSlugs : [];
-  const remoteCompleted = Array.isArray(sanitizedRemote.completedSlugs) ? sanitizedRemote.completedSlugs : [];
-  const mergedCompleted = Array.from(new Set([...localCompleted, ...remoteCompleted]));
-
-  const localCode = local.userCode || {};
-  const localTimestamps = local.userCodeTimestamps || {};
-  const remoteCode = sanitizedRemote.userCode || {};
-  const remoteTimestamps = sanitizedRemote.userCodeTimestamps || {};
-
-  const mergedUserCode: Record<string, string> = { ...localCode };
-  const mergedTimestamps: Record<string, number> = { ...localTimestamps };
-
-  // Compare per-exercise timestamps: newer remote code overwrites stale local code
-  for (const [key, rCode] of Object.entries(remoteCode)) {
-    const lCode = localCode[key];
-    const rTs = remoteTimestamps[key] || 0;
-    const lTs = localTimestamps[key] || 0;
-
-    // If local has no code for this key, or remote timestamp is strictly newer
-    if (!lCode || rTs > lTs) {
-      mergedUserCode[key] = rCode;
-      mergedTimestamps[key] = rTs || lTs || Date.now();
-    }
-  }
-
-  const resolvedActiveLesson = local.activeLessonSlug || sanitizedRemote.activeLessonSlug || '';
-
-  return {
-    completedSlugs: mergedCompleted,
-    userCode: mergedUserCode,
-    userCodeTimestamps: mergedTimestamps,
-    activeLessonSlug: resolvedActiveLesson,
-    activeLessonTitle: resolvedActiveLesson ? getExerciseDisplayTitle(resolvedActiveLesson) : '',
-    exerciseCount: exercises.length,
-    currentLanguageId: local.currentLanguageId || sanitizedRemote.currentLanguageId,
-  };
-}
-

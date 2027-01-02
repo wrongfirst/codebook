@@ -11,6 +11,9 @@ subtitle = "by wrongfirst"
 default_language = "typescript"
 languages = ["typescript", "ocaml", "python", "go", "c", "cpp"]
 
+# Runner execution mode: "wasm" (browser Web Workers) or "remote" (Remote Runner)
+runner_mode = "remote"
+
 # URLs & Portal Integration
 # `home_page`: Parent portal URL; set to "" to run in standalone mode without the portal breadcrumb prefix
 home_page = "https://wrongfirst.dev"
@@ -30,7 +33,3 @@ logo_emoji = "📓"
 # Meta & SEO (optional overrides; autopopulated from title, subtitle & languages by default)
 headline = "codebook | in-browser programming exercises"
 description = "Interactive programming exercises in the browser"
-keywords = ""
-
-# Open Graph Preview Image (uncomment to enable)
-# og_image = "/public/og_preview.png"
