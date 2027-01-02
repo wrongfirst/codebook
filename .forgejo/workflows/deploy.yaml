@@ -17,6 +17,8 @@ on:
 jobs:
   deploy:
     runs-on: nautilus
+    env:
+      DEPLOY_ENV: ${{ (github.event_name == 'workflow_dispatch' && inputs.environment) || (github.ref_name == 'main' && 'production' || 'staging') }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
@@ -42,20 +44,22 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          DEPLOY_ENV: ${{ ((github.event_name == 'push' && github.ref_name == 'develop') || (github.event_name == 'workflow_dispatch' && inputs.environment == 'staging')) && 'staging' || 'production' }}
-        run: |
-          if [ "$DEPLOY_ENV" = "staging" ]; then
-            export VITE_ENABLE_CLOUD=true
-          fi
-          pnpm run deploy
+          VITE_ENABLE_CLOUD: "true"
+        run: pnpm run deploy
 
-      - name: Deploy Staging API Worker
-        if: github.repository == 'wrongfirst/codebook' && ((github.event_name == 'push' && github.ref_name == 'develop') || (github.event_name == 'workflow_dispatch' && inputs.environment == 'staging'))
+      - name: Deploy API Worker
+        if: github.repository == 'wrongfirst/codebook'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           pnpm run check:server
-          pnpm run db:migrate:staging
-          pnpm exec wrangler deploy -c wrangler.api.jsonc --env staging
-          WORKER_NAME=wrongfirst-api-staging pnpm run prune:deployments || echo "[deploy] Warning: Pruning failed for wrongfirst-api-staging"
+          if [ "$DEPLOY_ENV" = "staging" ]; then
+            pnpm run db:migrate:staging
+            pnpm exec wrangler deploy -c wrangler.api.jsonc --env staging
+            WORKER_NAME=wrongfirst-api-staging pnpm run prune:deployments || echo "[deploy] Warning: Pruning failed for wrongfirst-api-staging"
+          else
+            pnpm run db:migrate:prod
+            pnpm exec wrangler deploy -c wrangler.api.jsonc --env production
+            WORKER_NAME=wrongfirst-api pnpm run prune:deployments || echo "[deploy] Warning: Pruning failed for wrongfirst-api"
+          fi
