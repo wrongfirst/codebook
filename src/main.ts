@@ -99,14 +99,6 @@ if (elements.settingsBtn) {
   });
 }
 
-if (elements.resetProgressBtn) {
-  elements.resetProgressBtn.innerHTML = ICONS.RESET;
-  const loadResetProgress = createLazyLoader(() => import("./ui/resetProgress"));
-  elements.resetProgressBtn.addEventListener("click", () => {
-    void loadResetProgress().then((m) => m.openResetProgressDialog());
-  });
-}
-
 const authReadyPromise: Promise<unknown> = isFeatureEnabled("cloud")
   ? useAuthStore.getState().ensureAuth()
   : Promise.resolve();

@@ -221,18 +221,6 @@
             id="sidebar-list"
             class="flex-1 overflow-y-auto pt-[var(--pane-pt)] pb-2 space-y-1"
           ></div>
-          <div
-            class="bar-tertiary pl-[var(--gutter-edge)] pr-[var(--gutter-dense)] justify-end select-none"
-          >
-            <button
-              id="reset-progress-btn"
-              class="icon-btn icon-btn--md edge-right-md"
-              title="Reset Progress"
-              aria-label="Reset progress"
-            >
-              <!-- reset icon injected via js -->
-            </button>
-          </div>
         </nav>
 
         <!-- workspace panes (problem + editor split relative to remaining space after sidebar) -->
@@ -530,7 +518,10 @@
             ></button>
           </div>
           <div class="px-[var(--gutter-pane)] pt-2 pb-[var(--gutter-pane)] flex flex-col gap-6">
-            <p id="reset-progress-desc" class="text-xs leading-relaxed text-fg-muted">
+            <p
+              id="reset-progress-desc"
+              class="text-xs leading-relaxed text-fg-muted whitespace-pre-line"
+            >
               Are you sure you want to reset all progress? This will delete your saved code and
               completion status for all exercises. This action cannot be undone.
             </p>
@@ -762,39 +753,17 @@
                 <div id="backup-status-msg" class="hidden text-xs rounded p-2"></div>
               </div>
 
-              <!-- Storage Management Section -->
+              <!-- Reset Progress Section -->
               <div class="flex flex-col space-y-2.5">
-                <div class="flex items-center justify-between gap-2">
-                  <div class="flex flex-col space-y-0.5">
-                    <span class="text-sm text-fg-primary font-medium">Local Storage</span>
-                    <span class="text-xs text-fg-muted"
-                      >Manage cached progress, saved code, and chat history for this book</span
-                    >
-                  </div>
-                  <span
-                    id="storage-usage-display"
-                    class="text-[11px] font-mono text-fg-muted shrink-0"
+                <div class="flex flex-col space-y-0.5">
+                  <span class="text-sm text-fg-primary font-medium">Reset Progress</span>
+                  <span class="text-xs text-fg-muted"
+                    >Permanently delete saved code, chat history, and completion status for this
+                    workbook</span
                   >
-                    0 B used
-                  </span>
                 </div>
 
-                <!-- Optional shared settings opt-in -->
-                <label class="flex items-center gap-2 text-xs cursor-pointer select-none">
-                  <input
-                    type="checkbox"
-                    id="clear-shared-settings-checkbox"
-                    class="rounded border-border-default text-brand focus:ring-0 focus:outline-none cursor-pointer"
-                  />
-                  <span
-                    >Also clear shared settings
-                    <span class="text-[10px] text-fg-muted"
-                      >(Vim mode, Rubber Duck, GitHub sign-in across all books)</span
-                    ></span
-                  >
-                </label>
-
-                <!-- Nuke Storage Action -->
+                <!-- Reset Progress Action -->
                 <div class="flex items-center gap-2 pt-0.5">
                   <button
                     type="button"
@@ -802,7 +771,7 @@
                     class="btn btn--md btn--danger btn--icon"
                   >
                     <span id="clear-storage-icon" class="flex items-center justify-center"></span>
-                    <span>Nuke Local Storage</span>
+                    <span>Reset Progress</span>
                   </button>
                 </div>
               </div>

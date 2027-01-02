@@ -92,6 +92,11 @@ export async function pullCloudProgress(): Promise<void> {
  * Pushes the current local progress to Cloudflare D1.
  */
 export async function pushCloudProgress(): Promise<void> {
+  if (debounceTimer) {
+    clearTimeout(debounceTimer);
+    debounceTimer = null;
+  }
+
   if (!isCloudSyncActive()) {
     updateSyncState({ status: "disabled" });
     return;

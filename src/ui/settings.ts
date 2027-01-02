@@ -1,14 +1,11 @@
 //TODO: Are there portions here that can be pushed off to index.html?
 import { elements } from "../core/elements";
-import { store, STORAGE_KEY } from "../core/store";
-import { clearPersistedStorage } from "../core/store/storage/encryptedStorage";
-import { clearUserSettingsStorage } from "../core/store/storage/userSettingsStorage";
+import { store } from "../core/store";
 import { updateEditorVimMode } from "../core/editor";
 import { ICONS } from "./icons";
-import { abortAllStreams } from "./chatPanel";
-import { showConfirmDialog } from "./resetProgress";
+import { openResetProgressDialog } from "./resetProgress";
 import { showPopup } from "./popup";
-import { SITE_SLUG, SITE_TITLE } from "../core/siteConfig";
+import { SITE_SLUG } from "../core/siteConfig";
 import { buildManualExportPayload, parseManualImport } from "../core/backup";
 import { downloadJsonFile } from "./download";
 import { createModal, type ModalController } from "./modal";
@@ -27,7 +24,7 @@ function initSettings() {
     elements.settings.importBackupIcon.innerHTML = ICONS.UPLOAD;
   }
   if (elements.settings.clearStorageIcon) {
-    elements.settings.clearStorageIcon.innerHTML = ICONS.TRASH;
+    elements.settings.clearStorageIcon.innerHTML = ICONS.RESET;
   }
 
   settingsModal = createModal({
@@ -100,9 +97,9 @@ function bindStaticListeners() {
     handleImportBackup(e);
   });
 
-  // Clear / Nuke Local Storage button
+  // Reset Progress button
   elements.settings.clearStorageBtn?.addEventListener("click", () => {
-    handleClearLocalStorage();
+    openResetProgressDialog();
   });
 
   // Pro upgrade prompt button
@@ -142,8 +139,6 @@ function syncSettingsUI() {
   if (elements.settings.proUpgradePromptBtn) {
     elements.settings.proUpgradePromptBtn.classList.toggle("hidden", !cloudEnabled || isPro);
   }
-
-  updateStorageUsageDisplay();
 }
 
 export function openSettingsModal() {
@@ -236,7 +231,6 @@ async function handleImportBackup(e: Event) {
       updateEditorVimMode(result.data.vimMode);
     }
     syncSettingsUI();
-    updateStorageUsageDisplay();
 
     showBackupStatus("Backup restored successfully.");
   } catch (err: any) {
@@ -245,66 +239,3 @@ async function handleImportBackup(e: Event) {
     input.value = "";
   }
 }
-
-function formatBytes(bytes: number, decimals = 1): string {
-  if (bytes <= 0) return "0 B";
-  const k = 1024;
-  const dm = decimals < 0 ? 0 : decimals;
-  const sizes = ["B", "KB", "MB", "GB"];
-  const i = Math.floor(Math.log(bytes) / Math.log(k));
-  const formatted = parseFloat((bytes / Math.pow(k, i)).toFixed(dm));
-  return `${formatted} ${sizes[i] || "B"}`;
-}
-
-function calculateLocalStorageUsage(): { bytes: number; formatted: string } {
-  let totalBytes = 0;
-  try {
-    const val = localStorage.getItem(STORAGE_KEY);
-    if (val !== null) {
-      // UTF-16 strings take ~2 bytes per character
-      totalBytes = (STORAGE_KEY.length + val.length) * 2;
-    }
-  } catch {
-    // Handle potential sandbox/quota restrictions
-  }
-  return {
-    bytes: totalBytes,
-    formatted: formatBytes(totalBytes),
-  };
-}
-
-function updateStorageUsageDisplay() {
-  if (elements.settings.storageUsageDisplay) {
-    const usage = calculateLocalStorageUsage();
-    elements.settings.storageUsageDisplay.textContent = `${usage.formatted} used`;
-  }
-}
-
-function handleClearLocalStorage() {
-  const alsoClearShared = !!elements.settings.clearSharedSettingsCheckbox?.checked;
-  const title = alsoClearShared
-    ? `Nuke Local Storage (${SITE_TITLE} + Shared)`
-    : `Nuke Local Storage (${SITE_TITLE})`;
-  const message = alsoClearShared
-    ? `Are you sure you want to wipe local storage for ${SITE_TITLE} AND your shared settings? This will permanently delete this book's progress, saved code, and chat history, plus clear Vim mode, Rubber Duck API keys, and GitHub sign-in across all books on this origin. This action cannot be undone.`
-    : `Are you sure you want to delete local storage for ${SITE_TITLE}? This will permanently wipe your exercise progress, saved code, chat history, and Gist link for this book only. Your shared settings (Vim mode, Rubber Duck, GitHub account) and other books will remain intact. This action cannot be undone.`;
-  const confirmText = alsoClearShared ? "Nuke Book & Shared" : "Nuke Book Storage";
-
-  showConfirmDialog({
-    title,
-    message,
-    confirmText,
-    onConfirm: () => {
-      abortAllStreams();
-      clearPersistedStorage(STORAGE_KEY);
-      if (alsoClearShared) {
-        clearUserSettingsStorage();
-      }
-      window.location.reload();
-    },
-  });
-}
-
-// ==========================================
-// Gist Sync UI Renderers and Handlers
-// ==========================================
